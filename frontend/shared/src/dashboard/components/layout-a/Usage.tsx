@@ -6,11 +6,9 @@ import { useCityRows, useCoreLoadState, useGraphDataset } from '../../data/deriv
 import { useSelectionContext } from '../../hooks/SelectionContext.js';
 import type { CityRow } from '../../utils/cities.js';
 import { Card, TipProvider } from './primitives.js';
-import { BinLegend, binColor, GemeenteMap, useCodeOf, type MapLabel } from './GemeenteMap.js';
+import { BinLegend, binColor, useCodeOf } from './GemeenteMap.js';
+import { ShadedGemeenteMap } from './ShadedGemeenteMap.js';
 import { GemeenteMark, InitiativeMark } from './InitiativeA.js';
-
-/** Big Dutch cities: always labelled on the national map. */
-const CITY_LABELS = ['Amsterdam', 'Rotterdam', 'Den Haag', "'s-Gravenhage", 'Utrecht', 'Eindhoven', 'Groningen', 'Leeuwarden', 'Zwolle', 'Maastricht', 'Arnhem', 'Middelburg', 'Assen', 'Lelystad'];
 
 const GROEI = 'var(--series-groei)';
 const GD = 'var(--series-gd)';
@@ -34,7 +32,8 @@ const PROVINCES: [string, string][] = [
 
 /**
  * Layout A Gebruiksverkenner: every gemeente shaded by how many initiatives it takes part
- * in (Alle / Groei / GemeenteDelers), zoomable, with the side list ranking the initiatives
+ * in (Alle / Groei / GemeenteDelers) on the shared street map — roads and names on top of the
+ * colours, more of them as you zoom — with the side list ranking the initiatives
  * in use in the area on screen. Clicking a gemeente focuses it: the list then shows its
  * initiatives and a way to its profile. Derived from the same city rows as the Gemeenten
  * table, so the numbers agree everywhere.
@@ -83,9 +82,6 @@ export function UsageA() {
   }, [inView, byCode, show]);
 
   const focused = focus ? byCode.get(focus) : undefined;
-  const labels: MapLabel[] = cities
-    .filter((c) => codeOf(c))
-    .map((c) => ({ code: codeOf(c)!, text: plain(c.name), always: CITY_LABELS.includes(plain(c.name)), population: c.population ?? 0 }));
 
   const reset = () => {
     setProvince('');
@@ -219,7 +215,7 @@ export function UsageA() {
             {loading && !dataset ? (
               <div className="grid flex-1 place-items-center text-sm text-muted-foreground">{t('states.loading', { defaultValue: 'Laden…' })}</div>
             ) : (
-              <GemeenteMap
+              <ShadedGemeenteMap
                 key={resetKey}
                 className="min-h-0 flex-1"
                 ariaLabel={t('usageExplorer.a.mapTitle', { defaultValue: 'Initiatieven per gemeente' })}
@@ -241,7 +237,6 @@ export function UsageA() {
                   };
                 }}
                 onClick={(code) => setFocus((f) => (f === code ? null : code))}
-                labels={labels}
                 onView={setInView}
               />
             )}
