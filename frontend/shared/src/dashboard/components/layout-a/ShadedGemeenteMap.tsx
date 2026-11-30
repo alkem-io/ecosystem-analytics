@@ -241,8 +241,9 @@ export function ShadedGemeenteMap({
           for (const l of m.getStyle().layers) {
             // The whole map is the Netherlands: no country or province names.
             if (/^label_(country|state)/.test(l.id)) m.setLayoutProperty(l.id, 'visibility', 'none');
-            // Dutch names where the map has them (The Hague → Den Haag).
-            else if (l.type === 'symbol' && l.layout?.['text-field'])
+            // Dutch names where the map has them (The Hague → Den Haag). Only labels that show
+            // a NAME: the motorway signs show the road number (`ref`) and go blank otherwise.
+            else if (l.type === 'symbol' && /name/.test(JSON.stringify(l.layout?.['text-field'] ?? '')))
               m.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:nl'], ['get', 'name']]);
           }
           m.addSource('gem', { type: 'geojson', data: geo.gem, promoteId: 'code' });
