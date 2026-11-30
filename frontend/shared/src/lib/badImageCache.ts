@@ -76,6 +76,7 @@ export function markImageFailed(url: string | null | undefined, context?: Failur
     entityType: context?.entityType ?? null,
   };
   failedImages.set(url, visual);
+  if (url.startsWith('/api/image-proxy')) checkSessionAfterProxyFailure();
 
   if (typeof console !== 'undefined') {
     console.warn(
@@ -87,6 +88,36 @@ export function markImageFailed(url: string | null | undefined, context?: Failur
   }
 
   emit();
+}
+
+/**
+ * A proxied image also fails when the SESSION has ended (the BFF answers 401 before it
+ * ever asks Alkemio) — e.g. a sign-in that could not be renewed while the page stayed
+ * open. Every data request already sends the reader back to sign in on a 401; images
+ * bypass that wrapper, so the page went on showing its data with every logo broken.
+ *
+ * So the first proxied failure asks the BFF who is signed in. Gone → the same
+ * once-per-page sign-in redirect the data requests use. Still signed in → the image
+ * really is broken at the source and stays recorded as one. Checked at most once a
+ * minute: a page of dead logos must not become a burst of identity requests.
+ */
+let lastSessionCheck = 0;
+function checkSessionAfterProxyFailure(): void {
+  if (typeof window === 'undefined' || typeof fetch === 'undefined') return;
+  const now = Date.now();
+  if (now - lastSessionCheck < 60_000) return;
+  lastSessionCheck = now;
+  fetch('/api/auth/me', { credentials: 'include' })
+    .then((res) => {
+      if (res.status !== 401) return;
+      // Dynamic: keeps this module free of the auth service at load time.
+      return import('../services/auth.js').then(({ redirectToLogin }) =>
+        redirectToLogin(window.location.origin + window.location.pathname + window.location.search),
+      );
+    })
+    .catch(() => {
+      /* offline: nothing to decide */
+    });
 }
 
 /** True when `url` previously failed to load this session — skip re-requesting it. */

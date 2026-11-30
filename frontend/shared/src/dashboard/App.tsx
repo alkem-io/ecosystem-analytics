@@ -100,10 +100,14 @@ function AppShell() {
   // their AppConfig rather than by forking this shell — Graph stays last either way.
   // Optional tabs are opt-in per dashboard via AppConfig rather than by forking this
   // shell; Graph stays last whatever is enabled.
+  // Layout A's sidebar lists the Funnel straight under the Dashboard; the tab row keeps
+  // its own order.
+  const funnelFirst = cfg.layout === 'sidebar' && cfg.funnel;
   const TABS: TabKey[] = [
-    ...BASE_TABS,
+    ...(funnelFirst ? (['dashboard', 'funnel'] as TabKey[]) : []),
+    ...BASE_TABS.filter((tab) => !funnelFirst || tab !== 'dashboard'),
     ...(cfg.usageExplorer ? (['usage'] as TabKey[]) : []),
-    ...(cfg.funnel ? (['funnel'] as TabKey[]) : []),
+    ...(cfg.funnel && !funnelFirst ? (['funnel'] as TabKey[]) : []),
     ...(cfg.ecosystem ? (['ecosystem'] as TabKey[]) : []),
     'graph',
   ];
