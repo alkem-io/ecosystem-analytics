@@ -461,7 +461,7 @@ export function DashboardTab() {
               splitStatus={
                 !showHandelen
                   ? null
-                  : handelen.failed
+                  : handelen.failed || handelen.value
                     ? t('handelen.failed', { defaultValue: 'Activity is not available.' })
                     : t('handelen.loading', { defaultValue: 'Loading activity…' })
               }

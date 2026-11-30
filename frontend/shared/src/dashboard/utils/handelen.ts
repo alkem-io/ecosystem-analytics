@@ -82,9 +82,10 @@ const emptySplit = (): HandelenSplit => ({ active: [], quiet: [], dormant: [], n
 
 /**
  * The phase chart's bars split by handelen: one entry per phase of the distribution, in
- * its order. Initiatives are matched by phase id, never by name; one without a (known)
- * phase goes to the trailing bucket, as in the distribution itself. `null` until every
- * Groei row has its handelen.
+ * its order. The distribution says WHICH initiatives a bar counts (by id) and the rows only
+ * supply their handelen — a row's own `phase` may differ when several phases are selected
+ * or vocabularies are mixed, and the split must add up to the bar. `null` until every Groei
+ * row has its handelen.
  */
 export function phaseHandelen(
   phases: PhaseDistribution['phases'],
@@ -92,13 +93,17 @@ export function phaseHandelen(
 ): HandelenSplit[] | null {
   const groei = rows.filter((r) => r.kind === 'groei');
   if (groei.length === 0 || groei.some((r) => !r.handelen)) return null;
-  const splits = phases.map(emptySplit);
-  const indexOf = new Map(phases.map((p, i) => [p.key, i]));
-  const unphased = phases.findIndex((p) => p.label === null);
-  for (const r of groei) {
-    const i = (r.phase ? indexOf.get(r.phase.key) : undefined) ?? unphased;
-    if (i >= 0) splits[i][r.handelen!.status].push(r.name);
+  const byId = new Map(groei.map((r) => [r.id, r]));
+  const splits: HandelenSplit[] = [];
+  for (const phase of phases) {
+    const split = emptySplit();
+    for (const id of phase.ids) {
+      const row = byId.get(id);
+      if (!row) return null; // counted but not in the data: the split could not add up
+      split[row.handelen!.status].push(row.name);
+    }
+    for (const k of HANDELEN_ORDER) split[k].sort((a, b) => a.localeCompare(b));
+    splits.push(split);
   }
-  for (const s of splits) for (const k of HANDELEN_ORDER) s[k].sort((a, b) => a.localeCompare(b));
   return splits;
 }
