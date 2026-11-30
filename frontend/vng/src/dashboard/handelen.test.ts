@@ -27,35 +27,51 @@ describe('handelen status', () => {
 });
 
 describe('phase chart split', () => {
-  const phases = [
-    { key: 'p1', label: 'Idee', nr: 0, count: 2, items: [] },
-    { key: 'p2', label: 'Pilot', nr: 1, count: 0, items: [] },
-    { key: 'unknown', label: null, nr: null, count: 1, items: [] },
-  ] as PhaseDistribution['phases'];
-  const row = (name: string, phase: string | null, status: HandelenStatus | null, kind: 'groei' | 'gd' = 'groei') =>
+  const phase = (key: string, label: string | null, ids: string[]) => ({
+    key,
+    label,
+    nr: label ? 0 : null,
+    count: ids.length,
+    items: ids,
+    ids,
+  });
+  const phases: PhaseDistribution['phases'] = [
+    phase('p1', 'Idee', ['b', 'a']),
+    phase('p2', 'Pilot', []),
+    phase('unknown', null, ['c']),
+  ];
+  const row = (id: string, status: HandelenStatus | null, over: Record<string, unknown> = {}) =>
     ({
-      id: name,
-      name,
-      kind,
-      phase: phase ? { key: phase, label: phase, nr: 0 } : null,
+      id,
+      name: id.toUpperCase(),
+      kind: 'groei',
+      phase: null,
       handelen: status ? { status, lastAt: null } : null,
+      ...over,
     }) as unknown as InitiativeRow;
 
   it('splits each phase by status, in phase order, without GemeenteDelers', () => {
     const split = phaseHandelen(phases, [
-      row('B', 'p1', 'active'),
-      row('A', 'p1', 'active'),
-      row('C', null, 'none'),
-      row('GD', null, null, 'gd'),
+      row('b', 'active'),
+      row('a', 'active'),
+      row('c', 'none'),
+      row('gd', null, { kind: 'gd' }),
     ])!;
     expect(split[0].active).toEqual(['A', 'B']);
     expect(Object.values(split[1]).flat()).toEqual([]);
     expect(split[2].none).toEqual(['C']);
+  });
+
+  it('follows the bars, not the row’s own phase, so the split always adds up to the bar', () => {
+    const elsewhere = { phase: { key: 'p2', label: 'Pilot', nr: 1 } };
+    const split = phaseHandelen(phases, [row('a', 'active', elsewhere), row('b', 'quiet'), row('c', 'none', elsewhere)])!;
+    expect(split[0]).toMatchObject({ active: ['A'], quiet: ['B'] });
     expect(split.map((s) => Object.values(s).flat().length)).toEqual(phases.map((p) => p.count));
   });
 
-  it('is absent until every Groei initiative has its handelen', () => {
-    expect(phaseHandelen(phases, [row('A', 'p1', 'active'), row('B', 'p1', null)])).toBeNull();
+  it('is absent rather than short: unloaded handelen, or an initiative that is not in the data', () => {
+    expect(phaseHandelen(phases, [row('a', 'active'), row('b', null), row('c', 'none')])).toBeNull();
+    expect(phaseHandelen(phases, [row('a', 'active'), row('c', 'none')])).toBeNull();
     expect(phaseHandelen(phases, [])).toBeNull();
   });
 });

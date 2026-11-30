@@ -327,6 +327,11 @@ export interface PhaseDistribution {
     count: number;
     /** Names of the initiatives in this phase (for the hover tooltip). */
     items: string[];
+    /**
+     * Their ids (the Space node ids), in no particular order — for a view that breaks the
+     * counts down further and must place every initiative exactly where it was counted.
+     */
+    ids: string[];
   }[];
   /** Total Groei initiatives placed (including the `unknown` bucket). */
   total: number;

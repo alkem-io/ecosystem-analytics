@@ -160,7 +160,14 @@
     "gemeentesTitle": "Participating municipalities",
     "count": "Count",
     "filterProvince": "Province",
-    "allProvinces": "All provinces"
+    "allProvinces": "All provinces",
+    "classifications": "Classifications",
+    "factGemeenten": "Participating municipalities",
+    "factMembers": "Members",
+    "lead": "Lead",
+    "noClassifications": "Not classified yet",
+    "openOnAlkemio": "Open on Alkemio",
+    "participant": "Participant"
   },
   "toggles": {
     "showGemeentes": "Show gemeentes",
@@ -214,7 +221,45 @@
     "driftUnexpected": "Unexpected in Alkemio and not reviewed for this dashboard: {{labels}}. They are still shown and still counted.",
     "driftMissing": "Expected by this dashboard but no longer in Alkemio: {{labels}}. Possibly renamed.",
     "ndsAxis": "NDS",
-    "vng2030Axis": "VNG 2030"
+    "vng2030Axis": "VNG 2030",
+    "a": {
+      "bubbleSize": "Bubble size = participating municipalities",
+      "cityPie": "Circle = Groei / GemeenteDelers split",
+      "citySub": "Every municipality by population and number of initiatives",
+      "colorBy": "Colour by",
+      "counted": "{{count}} counted",
+      "distSub": "Grouped by number of municipalities",
+      "dotMeaning": "Dot = municipality, size = inhabitants, dark = lead",
+      "gemeenten": "Municipalities",
+      "inhabitants": "Inhabitants",
+      "kpiCities": "Participating municipalities",
+      "kpiCounted": "Counted",
+      "kpiPopulation": "Inhabitants of these municipalities",
+      "kpiUncategorised": "Without a category",
+      "kpiUncategorisedDetail": "No NDS and no VNG 2030",
+      "matrixSize": "Size = number of initiatives",
+      "matrixSub": "Initiatives by primary NDS and VNG-2030 category",
+      "ndsTitle": "Initiatives by NDS",
+      "noInitiatives": "No initiatives",
+      "ofCities": "of the municipalities",
+      "phase": "Phase",
+      "phasesSub": "Groei initiatives across the growth phases",
+      "populationRange": "Population range",
+      "uncategorised": "{{count}} without a category",
+      "sourceSpaces": "Based on the Spaces in the monitor",
+      "sourceGd": "GemeenteDelers initiatives",
+      "distBoth": "Groei + GemeenteDelers initiatives",
+      "distGroei": "Groei initiatives",
+      "also": "Also",
+      "groeiInitiative": "Groei initiative",
+      "initiatives": "Initiatives",
+      "ndsPriority": "NDS priority",
+      "perGemeente": "Initiatives per municipality",
+      "zoomHint": "Use ⌘ + scroll to zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "mapFailed": "The map could not be loaded. Refresh the page to try again."
+    }
   },
   "categories": {
     "phase": {
@@ -344,11 +389,12 @@
     "colVng2030": "VNG 2030",
     "colNds": "NDS",
     "colThemes": "Themes",
-    "count": "{{count}} cities",
     "loading": "Loading cities…",
     "noResults": "No cities found",
     "unknown": "unknown",
-    "wordFrequency": "{{word}} — {{count}} initiative(s)"
+    "wordFrequency": "{{word}} — {{count}} initiative(s)",
+    "count_one": "{{count}} city",
+    "count_other": "{{count}} cities"
   },
   "cityDetailsTab": {
     "pickCity": "City",
@@ -359,7 +405,10 @@
     "initiativesTitle": "Initiatives",
     "noInitiatives": "This city does not take part in any selected initiative",
     "noCities": "No cities in the current selection",
-    "loading": "Loading cities…"
+    "loading": "Loading cities…",
+    "cloudEmpty": "No initiatives yet, so nothing to show.",
+    "cloudSub": "The themes and categories of this municipality’s {{count}} initiatives. The bigger, the more often.",
+    "cloudTitle": "What {{name}} works on"
   },
   "usageExplorer": {
     "loading": "Loading map…",
@@ -389,7 +438,23 @@
     "moreInitiatives": "+{{count}} more",
     "zoomHintWindows": "Use Ctrl + scroll to zoom the map",
     "zoomHintMac": "Use ⌘ + scroll to zoom the map",
-    "zoomHintMobile": "Use two fingers to move the map"
+    "zoomHintMobile": "Use two fingers to move the map",
+    "a": {
+      "clear": "Clear",
+      "openProfile": "Open municipality profile",
+      "none": "This municipality takes part in no initiative in the current selection.",
+      "inUse": "Initiatives in use in this area",
+      "inUseSub": "Zoom or pan the map to change the area.",
+      "empty": "No initiatives are in use in the visible area.",
+      "inView": "municipalities in view",
+      "participate": "take part",
+      "show": "Show",
+      "all": "All initiatives",
+      "province": "Province",
+      "allProvinces": "All of the Netherlands",
+      "reset": "Reset view",
+      "mapTitle": "Initiatives per municipality"
+    }
   },
   "handelen": {
     "name": "Activity",
@@ -405,7 +470,8 @@
       "dormant": "Dormant (> {{quiet}} days)",
       "none": "No activity recorded",
       "unknown": "Activity not visible"
-    }
+    },
+    "title": "Activity"
   },
   "funnel": {
     "title": "Innovation funnel",
@@ -702,7 +768,45 @@
       "spaces": "{{who}} changed the initiatives in the monitor",
       "classification": "{{who}} changed {{label}} of {{space}}",
       "none": "(none)",
-      "access": "{{who}} changed who has access"
+      "access": "{{who}} changed who has access",
+      "hidden": "hidden",
+      "shown": "shown again"
+    },
+    "a": {
+      "empty": "Not set",
+      "groeiSub": "{{shown}} of {{total}} visible, {{open}} with an empty classification",
+      "groeiTitle": "Groei initiatives in the monitor",
+      "search": "Search initiative",
+      "colShown": "Visible",
+      "colInitiative": "Initiative",
+      "colAlkemio": "Alkemio",
+      "colActions": "Actions",
+      "showNamed": "Show {{name}} in the monitor",
+      "addTitle": "Add a Space",
+      "notEmpty": "The monitor must keep at least one Space.",
+      "tabIncluded": "Groei initiatives",
+      "sub": "What the monitor shows and how initiatives are classified",
+      "grantBoth": "View and manage",
+      "grantManage": "Manage (as admin)",
+      "grantView": "View",
+      "open": "Open",
+      "accessTitle": "Who has access",
+      "accessSub": "Membership of these Spaces on Alkemio decides access",
+      "accessEdit": "Change access",
+      "migrated": "{{pct}}% moved to subspaces",
+      "conflict": "Someone else changed the list meanwhile. The current list is shown now; try again.",
+      "addNote": "Goes into the monitor straight away, for everyone who views it.",
+      "addCount_one": "Add {{count}}",
+      "addCount_other": "Add {{count}}",
+      "pressEnter": "Press Enter to look up this link.",
+      "picked": "Picked",
+      "toAdd": "To add",
+      "removeTitle": "Take {{name}} out of the monitor?",
+      "removeYes": "Remove",
+      "removeBody": "The initiative disappears from the monitor straight away, for everyone. The Space stays on Alkemio, and you can add it again later. Only want to hide it for now? Switch Zichtbaar off instead.",
+      "keepOneVisible": "At least one initiative must stay visible.",
+      "showMore_one": "Show {{count}} more",
+      "showMore_other": "Show {{count}} more"
     }
   },
   "header": {
@@ -732,5 +836,30 @@
     "infoBody": "The Groei initiatives are the Spaces this monitor reports on: initiatives of the Groei programme of Kenniscentrum Innovatie. The managers of the monitor choose which Spaces count, in the monitor settings.",
     "infoOwnData": "The figures are built from what you yourself may see.",
     "infoMore": "More information:"
+  },
+  "nav": {
+    "manage": "Manage",
+    "more": "More",
+    "close": "Close",
+    "poweredBy": "Powered by"
+  },
+  "switcher": {
+    "breadcrumb": "Breadcrumb",
+    "choose": "choose",
+    "close": "close",
+    "gemeenten": "Municipalities",
+    "gemeentenNoun": "municipalities",
+    "groei": "Groei initiatives",
+    "initiatives": "initiatives",
+    "more": "{{n}} more results. Keep typing to narrow down.",
+    "next": "Next",
+    "noPhase": "No phase",
+    "none": "Nothing found for “{{q}}”.",
+    "of": "of",
+    "open": "open",
+    "prev": "Previous",
+    "searchGemeente": "Search a municipality",
+    "searchInitiative": "Search an initiative",
+    "typeToSearch": "Type to search all {{n}}"
   }
 }

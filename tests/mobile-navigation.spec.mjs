@@ -75,6 +75,7 @@ const dashboard = {
       nr: i,
       count: 1,
       items: [PHASED[i].label ?? PHASED[i].id],
+      ids: [PHASED[i].id],
     })),
     unphasedCount: 1,
     unphasedItems: [],

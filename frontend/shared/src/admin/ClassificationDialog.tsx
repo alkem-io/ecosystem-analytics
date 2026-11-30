@@ -356,7 +356,7 @@ export function ClassificationDialog({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-5 py-3">
-          <p className="min-w-0 text-xs text-muted-foreground">
+          <p className="min-w-0 flex-1 basis-[220px] text-xs text-muted-foreground">
             {saveFailed ? (
               <span role="alert" className="text-destructive">
                 {t('admin.classifications.saveFailed', {

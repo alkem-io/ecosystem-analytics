@@ -160,7 +160,14 @@
     "gemeentesTitle": "Deelnemende gemeenten",
     "count": "Aantal",
     "filterProvince": "Provincie",
-    "allProvinces": "Alle provincies"
+    "allProvinces": "Alle provincies",
+    "classifications": "Classificaties",
+    "factGemeenten": "Deelnemende gemeenten",
+    "factMembers": "Leden",
+    "lead": "Trekker",
+    "noClassifications": "Nog niet ingedeeld",
+    "openOnAlkemio": "Open op Alkemio",
+    "participant": "Deelnemer"
   },
   "toggles": {
     "showGemeentes": "Gemeentes tonen",
@@ -214,7 +221,45 @@
     "driftUnexpected": "Onverwacht in Alkemio en niet beoordeeld voor dit dashboard: {{labels}}. Ze worden wel getoond en meegeteld.",
     "driftMissing": "Door dit dashboard verwacht, maar niet meer aanwezig in Alkemio: {{labels}}. Mogelijk hernoemd.",
     "ndsAxis": "NDS",
-    "vng2030Axis": "VNG 2030"
+    "vng2030Axis": "VNG 2030",
+    "a": {
+      "bubbleSize": "Puntgrootte = aantal deelnemende gemeenten",
+      "cityPie": "Cirkel = verdeling Groei / GemeenteDelers",
+      "citySub": "Elke gemeente naar inwonertal en aantal initiatieven",
+      "colorBy": "Kleur op",
+      "counted": "{{count}} geteld",
+      "distSub": "Gegroepeerd op aantal gemeenten",
+      "dotMeaning": "Stip = gemeente, grootte = inwoners, donker = trekker",
+      "gemeenten": "Gemeenten",
+      "inhabitants": "Inwoners",
+      "kpiCities": "Gemeenten die meedoen",
+      "kpiCounted": "Geteld",
+      "kpiPopulation": "Inwoners in deze gemeenten",
+      "kpiUncategorised": "Zonder categorie",
+      "kpiUncategorisedDetail": "Geen NDS en geen VNG 2030",
+      "matrixSize": "Grootte = aantal initiatieven",
+      "matrixSub": "Initiatieven volgens primaire NDS- en VNG-2030-categorie",
+      "ndsTitle": "Initiatieven volgens NDS",
+      "noInitiatives": "Geen initiatieven",
+      "ofCities": "van de gemeenten",
+      "phase": "Fase",
+      "phasesSub": "Groei-initiatieven, verdeeld over de groeifases",
+      "populationRange": "Inwonersbereik",
+      "uncategorised": "{{count}} zonder categorie",
+      "sourceSpaces": "Op basis van de Spaces in de monitor",
+      "sourceGd": "GemeenteDelers-initiatieven",
+      "distBoth": "Groei + GemeenteDelers initiatieven",
+      "distGroei": "Groei initiatieven",
+      "also": "Ook",
+      "groeiInitiative": "Groei-initiatief",
+      "initiatives": "Initiatieven",
+      "ndsPriority": "NDS-prioriteit",
+      "perGemeente": "Initiatieven per gemeente",
+      "zoomHint": "Gebruik ⌘ + scrollen om in te zoomen",
+      "zoomIn": "Inzoomen",
+      "zoomOut": "Uitzoomen",
+      "mapFailed": "De kaart kon niet worden geladen. Ververs de pagina om het opnieuw te proberen."
+    }
   },
   "categories": {
     "phase": {
@@ -344,11 +389,12 @@
     "colVng2030": "VNG 2030",
     "colNds": "NDS",
     "colThemes": "Thema's",
-    "count": "{{count}} gemeenten",
     "loading": "Gemeenten laden…",
     "noResults": "Geen gemeenten gevonden",
     "unknown": "onbekend",
-    "wordFrequency": "{{word}} — {{count}} initiatief/initiatieven"
+    "wordFrequency": "{{word}} — {{count}} initiatief/initiatieven",
+    "count_one": "{{count}} gemeente",
+    "count_other": "{{count}} gemeenten"
   },
   "cityDetailsTab": {
     "pickCity": "Gemeente",
@@ -359,7 +405,10 @@
     "initiativesTitle": "Initiatieven",
     "noInitiatives": "Deze gemeente neemt niet deel aan een geselecteerd initiatief",
     "noCities": "Geen gemeenten in de huidige selectie",
-    "loading": "Gemeenten laden…"
+    "loading": "Gemeenten laden…",
+    "cloudEmpty": "Nog geen initiatieven, dus nog niets om te tonen.",
+    "cloudSub": "De thema’s en categorieën van de {{count}} initiatieven van deze gemeente. Hoe groter, hoe vaker.",
+    "cloudTitle": "Waar werkt {{name}} aan"
   },
   "usageExplorer": {
     "loading": "Kaart laden…",
@@ -389,7 +438,23 @@
     "moreInitiatives": "+{{count}} meer",
     "zoomHintWindows": "Gebruik Ctrl + scrollen om in te zoomen op de kaart",
     "zoomHintMac": "Gebruik ⌘ + scrollen om in te zoomen op de kaart",
-    "zoomHintMobile": "Gebruik twee vingers om de kaart te verschuiven"
+    "zoomHintMobile": "Gebruik twee vingers om de kaart te verschuiven",
+    "a": {
+      "clear": "Wissen",
+      "openProfile": "Gemeenteprofiel openen",
+      "none": "Deze gemeente doet in de huidige selectie aan geen enkel initiatief mee.",
+      "inUse": "Initiatieven in gebruik in dit gebied",
+      "inUseSub": "Zoom of verschuif de kaart om het gebied te wijzigen.",
+      "empty": "In het zichtbare gebied zijn geen initiatieven in gebruik.",
+      "inView": "gemeenten in beeld",
+      "participate": "doen mee",
+      "show": "Toon",
+      "all": "Alle initiatieven",
+      "province": "Provincie",
+      "allProvinces": "Heel Nederland",
+      "reset": "Weergave herstellen",
+      "mapTitle": "Initiatieven per gemeente"
+    }
   },
   "handelen": {
     "name": "Handelen",
@@ -405,7 +470,8 @@
       "dormant": "Slapend (> {{quiet}} dagen)",
       "none": "Geen handelen bekend",
       "unknown": "Handelen niet zichtbaar"
-    }
+    },
+    "title": "Handelen"
   },
   "funnel": {
     "title": "Innovatiefunnel",
@@ -702,7 +768,45 @@
       "spaces": "{{who}} wijzigde de initiatieven in de monitor",
       "classification": "{{who}} wijzigde {{label}} van {{space}}",
       "none": "(geen)",
-      "access": "{{who}} wijzigde wie toegang heeft"
+      "access": "{{who}} wijzigde wie toegang heeft",
+      "hidden": "verborgen",
+      "shown": "weer getoond"
+    },
+    "a": {
+      "empty": "Nog leeg",
+      "groeiSub": "{{shown}} van {{total}} zichtbaar, {{open}} met een lege indeling",
+      "groeiTitle": "Groei-initiatieven in de monitor",
+      "search": "Zoek initiatief",
+      "colShown": "Zichtbaar",
+      "colInitiative": "Initiatief",
+      "colAlkemio": "Alkemio",
+      "colActions": "Acties",
+      "showNamed": "{{name}} tonen in de monitor",
+      "addTitle": "Space toevoegen",
+      "notEmpty": "De monitor moet minstens één Space houden.",
+      "tabIncluded": "Groei-initiatieven",
+      "sub": "Wat de monitor toont en hoe initiatieven zijn ingedeeld",
+      "grantBoth": "Bekijken en beheren",
+      "grantManage": "Beheren (als admin)",
+      "grantView": "Bekijken",
+      "open": "Open",
+      "accessTitle": "Wie toegang heeft",
+      "accessSub": "Lidmaatschap van deze Spaces op Alkemio bepaalt de toegang",
+      "accessEdit": "Toegang wijzigen",
+      "migrated": "{{pct}}% omgezet naar subspaces",
+      "conflict": "Iemand anders heeft de lijst intussen gewijzigd. De huidige lijst staat er nu; probeer het opnieuw.",
+      "addNote": "Komt direct in de monitor, voor iedereen die hem bekijkt.",
+      "addCount_one": "{{count}} toevoegen",
+      "addCount_other": "{{count}} toevoegen",
+      "pressEnter": "Druk op Enter om deze link op te zoeken.",
+      "picked": "Gekozen",
+      "toAdd": "Toe te voegen",
+      "removeTitle": "{{name}} uit de monitor halen?",
+      "removeYes": "Verwijderen",
+      "removeBody": "Het initiatief verdwijnt direct uit de monitor, voor iedereen. Op Alkemio blijft de Space gewoon bestaan, en je kunt hem later opnieuw toevoegen. Wil je hem alleen even niet tonen? Zet dan de schakelaar Zichtbaar uit.",
+      "keepOneVisible": "Er moet minstens één initiatief zichtbaar blijven.",
+      "showMore_one": "Toon {{count}} meer",
+      "showMore_other": "Toon {{count}} meer"
     }
   },
   "header": {
@@ -732,5 +836,30 @@
     "infoBody": "De Groei-initiatieven zijn de Spaces waarover deze monitor rapporteert: initiatieven van het programma Groei van Kenniscentrum Innovatie. De beheerders van de monitor kiezen welke Spaces meetellen, in de instellingen van de monitor.",
     "infoOwnData": "De cijfers zijn opgebouwd uit wat je zelf mag zien.",
     "infoMore": "Meer informatie:"
+  },
+  "nav": {
+    "manage": "Beheer",
+    "more": "Meer",
+    "close": "Sluiten",
+    "poweredBy": "Mogelijk gemaakt door"
+  },
+  "switcher": {
+    "breadcrumb": "Kruimelpad",
+    "choose": "kiezen",
+    "close": "sluiten",
+    "gemeenten": "Gemeenten",
+    "gemeentenNoun": "gemeenten",
+    "groei": "Groei-initiatieven",
+    "initiatives": "initiatieven",
+    "more": "Nog {{n}} resultaten. Typ verder om te verfijnen.",
+    "next": "Volgende",
+    "noPhase": "Geen fase",
+    "none": "Niets gevonden voor “{{q}}”.",
+    "of": "van",
+    "open": "openen",
+    "prev": "Vorige",
+    "searchGemeente": "Zoek een gemeente",
+    "searchInitiative": "Zoek een initiatief",
+    "typeToSearch": "Typ om alle {{n}} te doorzoeken"
   }
 }

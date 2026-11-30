@@ -114,8 +114,8 @@ export function FunnelTab() {
     if (vngFilter !== FILTER_ALL && !vngOptions.includes(vngFilter)) setVngFilter(FILTER_ALL);
   }, [ndsOptions, vngOptions, ndsFilter, vngFilter]);
 
-  // The same for the colouring: without any value its option is gone (and with neither
-  // classification the whole row of controls), so it must not stay selected. Not while the
+  // The same for the colouring: without any value its option is gone, so it must not stay
+  // selected. Not while the
   // data is away — that is no statement about the values.
   useEffect(() => {
     if (!dataset) return;
@@ -227,9 +227,10 @@ export function FunnelTab() {
         {t('funnel.subtitle', { defaultValue: 'Where are the initiatives in the funnel?' })}
       </p>
 
-      {/* Classification filters. Rendered only once there is something to filter — an
-          empty pair of dropdowns above a loading funnel is chrome, not a control. */}
-      {(ndsOptions.length > 0 || vngOptions.length > 0) && (
+      {/* The controls, once there is anything in the funnel — above a loading one they are
+          chrome. Each classification filter (and colouring) appears only when the
+          initiatives carry its values; colouring by handelen needs no classification. */}
+      {allRows.length > 0 && (
         <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
           {[
             {

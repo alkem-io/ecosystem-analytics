@@ -67,7 +67,7 @@ describe('countGroeiPhases', () => {
 
   it('places an initiative that somehow selected several phases at the furthest along', () => {
     const result = countGroeiPhases([space('A', ['p-intake', 'p-formalisatie'])], PHASES)!;
-    expect(result.phases.find((p) => p.key === 'p-formalisatie')!.items).toEqual(['A']);
+    expect(result.phases.find((p) => p.key === 'p-formalisatie')).toMatchObject({ items: ['A'], ids: ['A'] });
     expect(result.phases.find((p) => p.key === 'p-intake')!.count).toBe(0);
   });
 

@@ -62,6 +62,7 @@ const dashboard = {
       nr: i,
       count: 1,
       items: [PHASED[i].displayName],
+      ids: [PHASED[i].id],
     })),
     total: PHASED.length,
   },
@@ -242,12 +243,18 @@ test('a colouring whose values are gone falls back to the source', async ({ page
   await boot(page);
   await page.getByTestId('funnel-color-by').selectOption('nds');
   await expect(page.getByTestId('funnel-category-legend')).toBeVisible();
-  // The next load carries no classification at all: the controls go, so the mode must too.
+  // The next load carries no classification at all: that colouring goes, so the mode must too.
   const bare = { ...dataset, nodes: dataset.nodes.map((n) => ({ ...n, ndsCategories: [], vng2030Categories: [] })) };
   await page.route('**/api/graph/generate', (r) => generateJson(r, bare, dashboard));
   await page.getByTestId('gd-switch').click();
-  await expect(page.getByTestId('funnel-color-by')).toHaveCount(0, { timeout: 15_000 });
+  const colorBy = page.getByTestId('funnel-color-by');
+  await expect(colorBy.locator('option')).toHaveCount(2, { timeout: 15_000 }); // source, handelen
+  await expect(colorBy).toHaveValue('source');
   await expect(page.getByTestId('funnel-source-legend')).toBeVisible();
+  // Handelen needs no classification, so it can still be chosen; the filters are gone.
+  await expect(page.getByRole('combobox', { name: 'NDS' })).toHaveCount(0);
+  await colorBy.selectOption('handelen');
+  await expect(page.getByTestId('funnel-handelen-legend')).toBeVisible();
 });
 
 /** One Space per status, in fixture order: active, quiet, dormant, none — the rest not visible. */
@@ -307,7 +314,14 @@ test('the phase chart splits by handelen only when its checkbox is on (default o
     ...dataset,
     nodes: dataset.nodes.map((n) => (n.id === L0[1].id ? { ...n, phase: { ...PHASES[0], nr: 0 } } : n)),
   };
-  await page.route('**/api/graph/generate', (r) => generateJson(r, stacked, dashboard));
+  const phases = dashboard.phaseDistribution.phases.map((p, i) => {
+    const on = [[L0[0], L0[1]], [], [L0[2]], [L0[3]], [L0[4]]][i];
+    return { ...p, count: on.length, items: on.map((n) => n.displayName), ids: on.map((n) => n.id) };
+  });
+  // One node's own phase disagrees with where the counts put it: the bar must win.
+  stacked.nodes = stacked.nodes.map((n) => (n.id === L0[4].id ? { ...n, phase: { ...PHASES[1], nr: 1 } } : n));
+  const counts = { ...dashboard, phaseDistribution: { phases, total: 5 } };
+  await page.route('**/api/graph/generate', (r) => generateJson(r, stacked, counts));
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.getByRole('tab', { name: 'Dashboard', exact: true }).click();
   const toggle = page.getByTestId('phase-handelen-toggle');
@@ -326,6 +340,14 @@ test('the phase chart splits by handelen only when its checkbox is on (default o
   const labels = await page.locator('[data-segment]').allTextContents();
   expect(labels.length).toBeGreaterThan(0);
   expect(labels.every((l) => l === '1')).toBe(true);
+  // L0[4] ("not visible") is counted under the last phase though its node says Intake: its
+  // segment stands above the phase the bar counts it in.
+  const x = async (locator) => {
+    const box = await locator.boundingBox();
+    return box.x + box.width / 2;
+  };
+  const tick = page.locator('section', { has: legend }).locator('.recharts-xAxis text', { hasText: PHASES[4].label });
+  expect(Math.abs((await x(page.locator('[data-segment="unknown"]'))) - (await x(tick)))).toBeLessThan(20);
 
   await toggle.uncheck();
   await expect(legend).toHaveCount(0);

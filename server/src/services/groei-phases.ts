@@ -44,8 +44,8 @@ export function countGroeiPhases(
 ): PhaseDistribution | undefined {
   if (vocabulary.length === 0) return undefined;
 
-  const byPhase = new Map<string, string[]>(vocabulary.map((v) => [v.key, []]));
-  const unknown: string[] = [];
+  const byPhase = new Map<string, DashboardCountable[]>(vocabulary.map((v) => [v.key, []]));
+  const unknown: DashboardCountable[] = [];
   let matched = 0;
 
   for (const entity of entities) {
@@ -59,19 +59,22 @@ export function countGroeiPhases(
       if (index > best) best = index;
     }
     if (best >= 0) {
-      byPhase.get(vocabulary[best].key)!.push(entity.label);
+      byPhase.get(vocabulary[best].key)!.push(entity);
       matched += 1;
     } else {
-      unknown.push(entity.label);
+      unknown.push(entity);
     }
   }
 
   if (matched === 0) return undefined;
 
-  const sortNames = (a: string[]) => a.sort((x, y) => x.localeCompare(y));
+  const placed = (entities: DashboardCountable[]) => ({
+    count: entities.length,
+    items: entities.map((e) => e.label).sort((x, y) => x.localeCompare(y)),
+    ids: entities.map((e) => e.id),
+  });
   const phases: PhaseDistribution['phases'] = vocabulary.map((value, index) => {
-    const items = sortNames(byPhase.get(value.key)!);
-    return { key: value.key, label: value.label, nr: index, count: items.length, items };
+    return { key: value.key, label: value.label, nr: index, ...placed(byPhase.get(value.key)!) };
   });
 
   if (unknown.length > 0) {
@@ -79,8 +82,7 @@ export function countGroeiPhases(
       key: UNKNOWN_PHASE_KEY,
       label: null,
       nr: null,
-      count: unknown.length,
-      items: sortNames(unknown),
+      ...placed(unknown),
     });
   }
 
