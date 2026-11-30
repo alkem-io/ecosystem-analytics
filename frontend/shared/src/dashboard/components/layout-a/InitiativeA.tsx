@@ -1,16 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink } from 'lucide-react';
-import { cn, proxyImageUrl, SafeImage, useAppConfig, useIsCompact } from '@ea/shared';
+import { cn, PROVINCE_REGION_OPTIONS, proxyImageUrl, SafeImage, useAppConfig, useIsCompact } from '@ea/shared';
 import type { GraphDataset, GraphNode } from '@server/types/graph.js';
 import type { InitiativeRow } from '../../utils/initiatives.js';
 import type { CityRow } from '../../utils/cities.js';
-import { Card, Legend, TipProvider } from './primitives.js';
-import { GemeenteMap, useCodeOf, type MapLabel } from './GemeenteMap.js';
+import { Card, TipProvider } from './primitives.js';
+import { InitiativeMap } from '../InitiativeMap.js';
 import { Switcher } from './Switcher.js';
 
 const SPACE_TYPES = new Set(['SPACE_L0', 'SPACE_L1', 'SPACE_L2']);
-const LEAD = '#1b3560';
 
 export const initialsOf = (name: string) =>
   name
@@ -68,9 +67,6 @@ export function GemeenteMark({ node, name, size = 30 }: { node?: GraphNode | nul
     />
   );
 }
-
-/** Big Dutch cities: always labelled on the national map. */
-export const CITY_LABELS = ['Amsterdam', 'Rotterdam', 'Den Haag', "'s-Gravenhage", 'Utrecht', 'Eindhoven', 'Groningen', 'Leeuwarden', 'Zwolle', 'Maastricht', 'Arnhem', 'Middelburg', 'Assen', 'Lelystad'];
 
 export function InitiativeA({
   spaces,
@@ -138,24 +134,9 @@ export function InitiativeA({
   const shown = province ? gemeentes.filter((g) => provinceSlug(g.provinceName) === province) : gemeentes;
   const inh = shown.reduce((s, g) => s + (cityById.get(g.id)?.population ?? 0), 0);
 
-  // Map: which CBS code is which gemeente node.
-  const cityCode = useCodeOf(cityRows);
-  const codeOf = (g: GraphNode) => {
-    const c = cityById.get(g.id);
-    return c ? cityCode(c) : null;
-  };
-  const participants = new Map<string, GraphNode>();
-  for (const g of gemeentes) {
-    const c = codeOf(g);
-    if (c) participants.set(c, g);
-  }
-  const groeiFill = 'var(--series-groei)';
-  const labels: MapLabel[] = cityRows
-    .filter((c) => cityCode(c))
-    .map((c) => {
-      const text = c.name.replace(/^gemeente\s+/i, '');
-      return { code: cityCode(c)!, text, always: CITY_LABELS.includes(text), population: c.population ?? 0 };
-    });
+  // The basemap region for the chosen province (the whole country when none is chosen).
+  const provinceName = provinces.find((p) => p.slug === province)?.name;
+  const mapRegion = PROVINCE_REGION_OPTIONS.find((p) => p.name === provinceName)?.region ?? 'netherlands';
 
   const groups = [
     {
@@ -227,7 +208,7 @@ export function InitiativeA({
 
         <div className="grid grid-cols-12 gap-3 lg:gap-4">
           <Card
-            className="col-span-12 min-h-[640px] xl:col-span-9"
+            className="col-span-12 xl:col-span-9"
             title={t('details.mapTitle', { defaultValue: 'Deelnemende gemeenten op de kaart' })}
             subtitle={`${shown.length} ${shown.length === 1 ? 'gemeente' : 'gemeenten'}${province ? ` in ${provinces.find((p) => p.slug === province)?.name ?? ''}` : ''}`}
             tools={
@@ -245,53 +226,11 @@ export function InitiativeA({
                 </label>
               )
             }
-            footer={
-              <>
-                <Legend items={[...(leads.size ? [{ label: t('details.lead', { defaultValue: 'Trekker' }), color: LEAD }] : []), { label: t('details.participant', { defaultValue: 'Deelnemer' }), color: groeiFill }]} />
-                <span className="flex-1" />
-                {!compact && <span>{t('dashboard.a.zoomHint', { defaultValue: 'Gebruik ⌘ + scrollen om in te zoomen' })}</span>}
-              </>
-            }
           >
             {loading ? (
               <div className="grid flex-1 place-items-center text-sm text-muted-foreground">{t('details.loading')}</div>
             ) : (
-              <GemeenteMap
-                className={cn('flex-1', compact ? 'min-h-[440px]' : 'min-h-[540px]')}
-                ariaLabel={t('details.mapTitle', { defaultValue: 'Deelnemende gemeenten op de kaart' })}
-                province={province || null}
-                fill={(code) => {
-                  const g = participants.get(code);
-                  return g ? (leads.has(g.id) ? LEAD : groeiFill) : '#e9eef3';
-                }}
-                tip={(code, n) => {
-                  const g = participants.get(code);
-                  return { title: n, lines: [g ? (leads.has(g.id) ? 'Trekker' : 'Deelnemer') : 'Doet niet mee'] };
-                }}
-                onClick={(code) => {
-                  const g = participants.get(code);
-                  if (g) openCity(g.id);
-                  else {
-                    const c = cityRows.find((x) => cityCode(x) === code);
-                    if (c) openCity(c.id);
-                  }
-                }}
-                markers={shown
-                  .filter((g) => codeOf(g))
-                  .map((g) => ({
-                    code: codeOf(g)!,
-                    image: g.avatarUrl ? proxyImageUrl(g.avatarUrl) : null,
-                    initial: g.displayName.replace(/^gemeente\s+/i, '')[0] ?? '?',
-                    emphasis: leads.has(g.id),
-                    tip: {
-                      title: g.displayName.replace(/^gemeente\s+/i, ''),
-                      image: g.avatarUrl ? proxyImageUrl(g.avatarUrl) : null,
-                      lines: [g.provinceName ?? '', leads.has(g.id) ? 'Trekker' : 'Deelnemer'].filter(Boolean),
-                    },
-                    onClick: () => openCity(g.id),
-                  }))}
-                labels={province ? labels : []}
-              />
+              <InitiativeMap gemeentes={shown} mapRegion={mapRegion} />
             )}
           </Card>
 

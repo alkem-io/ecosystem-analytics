@@ -387,6 +387,7 @@ export function CitiesTab() {
                   onOpen={openCity}
                   unknown={unknown}
                   fmt={(n) => numberFormat.format(n)}
+                  cloud={(r, column) => wordCloud(r, r[column], (i) => i[column])}
                   header={
                     <thead className="sticky top-0 z-10 bg-card">
                       <tr className="border-b border-[#e8eef5]">

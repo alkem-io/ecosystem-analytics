@@ -89,19 +89,8 @@ export function DashboardA({
     ...(gdIncluded ? [{ label: t('dashboard.gemeenteDelers', { defaultValue: 'GemeenteDelers' }), color: GD }] : []),
   ];
 
-  // KPI tiles
-  const kpi = useMemo(() => {
-    const groei = rows.filter((r) => r.kind !== 'gd').length;
-    const gd = rows.length - groei;
-    const part = data?.cityPopulation?.participating ?? [];
-    const non = data?.cityPopulation?.nonParticipating ?? [];
-    const all = part.length + non.length + (data?.cityPopulation?.excludedUnknownPopulation ?? 0);
-    const popPart = part.reduce((s, p) => s + p.population, 0);
-    const popAll = popPart + non.reduce((s, p) => s + p.population, 0);
-    return { groei, gd, total: data?.totalCounted ?? rows.length, part: part.length, all, popPart, popAll };
-  }, [rows, data]);
+  const total = data?.totalCounted ?? rows.length;
   const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
-  const mln = (n: number) => (n / 1e6).toLocaleString('nl-NL', { maximumFractionDigits: 1 });
 
   const legendFor = (): ReactNode => {
     if (colorBy === 'source') return <Legend items={[{ label: t('dashboard.groei', { defaultValue: 'Groei' }), color: GROEI, shape: 'dot' }]} />;
@@ -161,32 +150,12 @@ export function DashboardA({
         </div>
         {header}
 
-        {/* KPI tiles */}
+        {/* One tile for now — the other figures return once the relevant ones are chosen. */}
         <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
-          <Kpi
-            label={t('dashboard.a.kpiCounted', { defaultValue: 'Geteld' })}
-            value={String(kpi.total)}
-            meter={[[pct(kpi.groei, kpi.total), GROEI], [pct(kpi.gd, kpi.total), GD]]}
-            detail={`${kpi.groei} Groei${gdIncluded ? ` · ${kpi.gd} ${compact ? 'GD' : 'GemeenteDelers'}` : ''}`}
-          />
-          <Kpi
-            label={t('dashboard.a.kpiCities', { defaultValue: 'Gemeenten die meedoen' })}
-            value={String(kpi.part)}
-            small={`van ${kpi.all}`}
-            meter={[[pct(kpi.part, kpi.all), GROEI]]}
-            detail={`${pct(kpi.part, kpi.all)}% ${t('dashboard.a.ofCities', { defaultValue: 'van de gemeenten' })}`}
-          />
-          <Kpi
-            label={t('dashboard.a.kpiPopulation', { defaultValue: 'Inwoners in deze gemeenten' })}
-            value={mln(kpi.popPart)}
-            small="mln"
-            meter={[[pct(kpi.popPart, kpi.popAll), GROEI]]}
-            detail={`${pct(kpi.popPart, kpi.popAll)}% van ${mln(kpi.popAll)} mln`}
-          />
           <Kpi
             label={t('dashboard.a.kpiUncategorised', { defaultValue: 'Zonder categorie' })}
             value={String(data?.uncategorisedCount ?? 0)}
-            meter={[[pct(data?.uncategorisedCount ?? 0, kpi.total), '#a3b0be']]}
+            meter={[[pct(data?.uncategorisedCount ?? 0, total), '#a3b0be']]}
             detail={t('dashboard.a.kpiUncategorisedDetail', { defaultValue: 'Geen NDS en geen VNG 2030' })}
           />
         </div>

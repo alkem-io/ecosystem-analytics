@@ -1,15 +1,15 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink } from 'lucide-react';
-import { cn, proxyImageUrl, useAppConfig, useIsCompact } from '@ea/shared';
+import { cn, useAppConfig, useIsCompact } from '@ea/shared';
 import type { GraphDataset, GraphNode } from '@server/types/graph.js';
 import type { CityRow } from '../../utils/cities.js';
 import type { InitiativeRow } from '../../utils/initiatives.js';
 import { Card, TipProvider, useTip } from './primitives.js';
 import { shortCat } from './charts.js';
-import { BinLegend, binColor, GemeenteMap, useCodeOf, type MapLabel } from './GemeenteMap.js';
+import { InitiativeMap } from '../InitiativeMap.js';
 import { Switcher } from './Switcher.js';
-import { GemeenteMark, InitiativeMark, provinceSlug } from './InitiativeA.js';
+import { GemeenteMark, InitiativeMark } from './InitiativeA.js';
 
 const GROEI = 'var(--series-groei)';
 const GD = 'var(--series-gd)';
@@ -118,6 +118,7 @@ export function CitiesTableA({
   onOpen,
   unknown,
   fmt,
+  cloud,
 }: {
   rows: CityRow[];
   /** The production header row(s), with its sortable buttons. */
@@ -125,6 +126,11 @@ export function CitiesTableA({
   onOpen: (id: string) => void;
   unknown: ReactNode;
   fmt: (n: number) => string;
+  /**
+   * The full word cloud for a classification cell — every value, sized by how many of the
+   * gemeente's initiatives carry it. The table uses it; the phone cards keep `MiniCloud`.
+   */
+  cloud: (row: CityRow, column: 'vng2030' | 'nds' | 'themes') => ReactNode;
 }) {
   const compact = useIsCompact();
   const { t } = useTranslation();
@@ -196,19 +202,13 @@ export function CitiesTableA({
               <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{r.groeiCount || '—'}</td>
               <td className="px-3 py-2.5 text-right tabular-nums text-muted-foreground">{r.gdCount || '—'}</td>
               <td className="border-l border-border px-3 py-2.5">
-                <div className="min-w-0">
-                  <MiniCloud terms={tally(r.initiatives.map((i) => i.vng2030))} max={3} short={shortCat} />
-                </div>
+                <div className="flex min-w-0 justify-center">{cloud(r, 'vng2030')}</div>
               </td>
               <td className="px-3 py-2.5">
-                <div className="min-w-0">
-                  <MiniCloud terms={tally(r.initiatives.map((i) => i.nds))} max={3} short={shortCat} />
-                </div>
+                <div className="flex min-w-0 justify-center">{cloud(r, 'nds')}</div>
               </td>
               <td className="px-3 py-2.5 pr-5">
-                <div className="min-w-0">
-                  <MiniCloud terms={tally(r.initiatives.map((i) => i.themes))} max={4} />
-                </div>
+                <div className="flex min-w-0 justify-center">{cloud(r, 'themes')}</div>
               </td>
             </tr>
           ))}
@@ -239,8 +239,6 @@ export function GemeenteA({
   const cur = cities.find((c) => c.id === selected) ?? cities[0];
   const rowById = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows]);
   const nodeById = useMemo(() => new Map((dataset?.nodes ?? []).map((n) => [n.id, n])), [dataset]);
-  const codeOf = useCodeOf(cities);
-  const byCode = useMemo(() => new Map(cities.map((c) => [codeOf(c), c] as const).filter((e): e is [string, CityRow] => !!e[0])), [cities, codeOf]);
 
   const openSpace = (spaceId: string) => window.dispatchEvent(new CustomEvent(`${eventPrefix}:openSpace`, { detail: { spaceId } }));
   const goTab = (tab: string) => window.dispatchEvent(new CustomEvent(`${eventPrefix}:openTab`, { detail: { tab } }));
@@ -267,8 +265,6 @@ export function GemeenteA({
   if (!cur) return null;
   const groei = cur.initiatives.filter((i) => i.kind === 'groei');
   const gd = cur.initiatives.filter((i) => i.kind === 'gd');
-  const slug = provinceSlug(cur.provinceName);
-  const labels: MapLabel[] = cities.filter((c) => codeOf(c)).map((c) => ({ code: codeOf(c)!, text: plain(c.name), population: c.population ?? 0 }));
 
   const groups = [
     {
@@ -347,31 +343,8 @@ export function GemeenteA({
         <div className="grid grid-cols-12 items-start gap-3 lg:gap-4">
           <div className="col-span-12 flex min-w-0 flex-col gap-3 lg:gap-4 xl:col-span-5">
             <div ref={mapRef}>
-              <Card title={t('cityDetailsTab.mapTitle', { defaultValue: 'Locatie' })} className="h-[520px]" footer={<BinLegend title={t('dashboard.a.perGemeente', { defaultValue: 'Initiatieven per gemeente' })} />}>
-                <GemeenteMap
-                  className="min-h-0 flex-1"
-                  ariaLabel={t('cityDetailsTab.mapTitle', { defaultValue: 'Locatie' })}
-                  province={slug}
-                  highlight={codeOf(cur)}
-                  zoomable={false}
-                  fill={(code) => binColor(byCode.get(code)?.initiativeCount)}
-                  tip={(code, n) => {
-                    const c = byCode.get(code);
-                    return {
-                      title: n,
-                      image: c?.node.avatarUrl ? proxyImageUrl(c.node.avatarUrl) : null,
-                      rows: [
-                        [t('dashboard.groei', { defaultValue: 'Groei' }), c?.groeiCount ?? 0],
-                        [t('dashboard.gemeenteDelers', { defaultValue: 'GemeenteDelers' }), c?.gdCount ?? 0],
-                      ],
-                    };
-                  }}
-                  onClick={(code) => {
-                    const c = byCode.get(code);
-                    if (c) onSelect(c.id);
-                  }}
-                  labels={labels}
-                />
+              <Card title={t('cityDetailsTab.mapTitle', { defaultValue: 'Locatie' })}>
+                <InitiativeMap gemeentes={[cur.node]} />
               </Card>
             </div>
             {under && cloudCard}
