@@ -24,11 +24,11 @@ const H = 620;
 
 /** The VNG pipeline as authored in Alkemio, in order. */
 const PHASES: PhaseDistribution['phases'] = [
-  { key: 'p1', label: 'Pre-intake', nr: 0, count: 0, items: [] },
-  { key: 'p2', label: 'Intake', nr: 1, count: 0, items: [] },
-  { key: 'p3', label: 'Initiatief', nr: 2, count: 0, items: [] },
-  { key: 'p4', label: 'Formalisatie', nr: 3, count: 0, items: [] },
-  { key: 'p5', label: 'Beheer', nr: 4, count: 0, items: [] },
+  { key: 'p1', label: 'Pre-intake', nr: 0, count: 0, items: [], ids: [] },
+  { key: 'p2', label: 'Intake', nr: 1, count: 0, items: [], ids: [] },
+  { key: 'p3', label: 'Initiatief', nr: 2, count: 0, items: [], ids: [] },
+  { key: 'p4', label: 'Formalisatie', nr: 3, count: 0, items: [], ids: [] },
+  { key: 'p5', label: 'Beheer', nr: 4, count: 0, items: [], ids: [] },
 ];
 
 function row(
@@ -373,7 +373,7 @@ describe('degenerate inputs', () => {
   });
 
   it('ignores the synthetic `unknown` bucket as a stage', () => {
-    const l = layout([], [...PHASES, { key: 'unknown', label: null, nr: null, count: 3, items: [] }]);
+    const l = layout([], [...PHASES, { key: 'unknown', label: null, nr: null, count: 3, items: [], ids: [] }]);
     expect(l.stages.map((s) => s.key)).not.toContain('unknown');
     expect(l.stages).toHaveLength(PHASES.length + 1);
   });

@@ -5,7 +5,8 @@
  * only modules allowed to talk to the BFF are the provider, its loader, the read hooks
  * and the graph loader. If a tab grows a `useState` of a dataset or an `api.` call, this
  * test fails before a reviewer has to notice. Two static fetches are allow-listed on
- * purpose: the graph tab's region boundary (a static asset, not data) and the login
+ * purpose: the graph tab's region boundary and layout A's gemeente outlines (static
+ * assets, not data) and the login
  * screen's feature flags and public viewer-Space list (feature 027) — both before any
  * data exists.
  */
