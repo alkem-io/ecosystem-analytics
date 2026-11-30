@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Minus, Plus } from 'lucide-react';
-import type { Map as MlMap, ExpressionSpecification } from 'maplibre-gl';
+import type { Map as MlMap, ExpressionSpecification, FilterSpecification } from 'maplibre-gl';
 import { cn } from '@ea/shared';
 import { POSITRON_STYLE } from '../../../map/basemap.js';
 import { MapAttribution } from '../../../map/MapAttribution.js';
@@ -20,9 +20,12 @@ import { useTipApi, type TipContent } from './primitives.js';
  * The streets come in by importance as you zoom (see `stepDetail`), counted from the zoom
  * that fits the whole country, so "zoomed out" means the same thing at any card width.
  *
- * Constitution §VII: a white fill of the world with the Netherlands cut out is the TOP
- * layer, above the names too, so nothing outside the border is ever drawn — no Belgian or
- * German roads, water or place names. Attribution sits below the map (MapAttribution).
+ * Constitution §VII: a white fill of the world with the Netherlands cut out covers every
+ * road, river and building outside the border. It sits BELOW the names, because the
+ * outline leaves out the IJsselmeer and Markermeer and a cover above would clip "Lelystad"
+ * or "Amsterdam" where the name reaches over the water. Instead every name layer is
+ * filtered to features `within` the country, so no Belgian or German name is drawn either.
+ * Attribution sits below the map (MapAttribution).
  *
  * Why not the SVG-overlay pattern of `nl-basemap.ts`: there the overlay is above the whole
  * canvas, so the roads could only ever be underneath the colours. Here the colours are a
@@ -42,6 +45,8 @@ type Gem = GeoJSON.FeatureCollection<GeoJSON.Polygon | GeoJSON.MultiPolygon, Gem
 interface Outlines {
   gem: Gem;
   mask: GeoJSON.Feature<GeoJSON.Polygon>;
+  /** The country itself, to keep the basemap's names to those inside it. */
+  land: GeoJSON.MultiPolygon;
   /** A point inside each gemeente (its largest part's box centre), for "in view". */
   centre: Map<string, [number, number]>;
   bounds: Map<string, [number, number, number, number]>;
@@ -84,15 +89,20 @@ function loadOutlines(): Promise<Outlines> {
       }
       // The world with the Netherlands cut out of it.
       const holes: GeoJSON.Position[][] = [];
+      const land: GeoJSON.Position[][][] = [];
       for (const f of nl.features) {
         const g = f.geometry as GeoJSON.Polygon | GeoJSON.MultiPolygon;
         const polys = g.type === 'Polygon' ? [g.coordinates] : g.coordinates;
-        for (const p of polys) holes.push(p[0]);
+        for (const p of polys) {
+          holes.push(p[0]);
+          land.push(p);
+        }
       }
       const world: GeoJSON.Position[] = [[-60, 20], [60, 20], [60, 80], [-60, 80], [-60, 20]];
       return {
         gem,
         mask: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [world, ...holes] } },
+        land: { type: 'MultiPolygon', coordinates: land },
         centre,
         bounds,
       };
@@ -257,9 +267,17 @@ export function ShadedGemeenteMap({
           for (const id of ['highway_major_inner', 'highway_motorway_inner'])
             if (m.getLayer(id)) m.setPaintProperty(id, 'line-color', '#ffffff');
           stepDetail(m, z);
-          // §VII: everything outside the border white, on top of everything.
+          // §VII: everything outside the border white — beneath the names, which are kept
+          // to the Netherlands by a filter instead (see the comment at the top).
+          const firstName = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
           m.addSource('mask', { type: 'geojson', data: geo.mask });
-          m.addLayer({ id: 'nl-mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#ffffff' } });
+          m.addLayer({ id: 'nl-mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#ffffff' } }, firstName);
+          for (const l of m.getStyle().layers) {
+            if (l.type !== 'symbol') continue;
+            const own = m.getFilter(l.id);
+            const inside = ['within', geo.land] as unknown as FilterSpecification;
+            m.setFilter(l.id, own ? (['all', own, inside] as unknown as FilterSpecification) : inside);
+          }
 
           // Hover and click.
           let hovered: string | null = null;
