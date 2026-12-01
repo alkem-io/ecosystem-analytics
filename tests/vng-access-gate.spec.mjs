@@ -239,7 +239,7 @@ test('the no-access screen never scrolls horizontally at phone width', async ({ 
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('signed out, the sign-in screen lists the viewer Spaces with links (feature 027, US1)', async ({
+test('signed out, the sign-in screen shows the community Space box, not the viewer Spaces', async ({
   page,
 }) => {
   await page.route('**/api/**', (r) => r.abort());
@@ -254,23 +254,28 @@ test('signed out, the sign-in screen lists the viewer Spaces with links (feature
   );
   await page.goto(VNG_URL, { waitUntil: 'domcontentloaded' });
 
+  // One prominent box naming the community Space, not a list of every viewer Space.
   const box = page.getByTestId('login-access');
   await expect(box).toBeVisible({ timeout: 15_000 });
-  await expect(box).toContainText(/Leden van deze Spaces|Members of these Spaces/);
+  await expect(box).toContainText(/Leden van de Innovatiemonitor-Space|Members of the Innovation monitor Space/);
   const links = page.getByTestId('login-access-link');
-  await expect(links).toHaveCount(VIEWER_SPACES.length);
-  await expect(links.first()).toHaveAttribute('href', GATE.url);
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveAttribute('href', 'https://alkem.io/innovatiemonitor');
+  for (const space of VIEWER_SPACES) await expect(box.getByRole('link', { name: space.displayName })).toHaveCount(0);
   // Never blocks signing in.
   await expect(page.getByRole('button', { name: /inloggen|sign in/i })).toBeEnabled();
 });
 
-test('the sign-in screen shows a generic line when the Space list cannot be loaded', async ({
+test('the sign-in screen still shows the community Space box when the Space list cannot be loaded', async ({
   page,
 }) => {
   await page.route('**/api/**', (r) => r.abort());
   await page.route('**/api/auth/me', (r) => json(r, { error: 'UNAUTHORIZED' }, 401));
   await page.route('**/api/features', (r) => json(r, {}));
   await page.goto(VNG_URL, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('login-access-generic')).toBeVisible({ timeout: 15_000 });
+  // The box needs nothing from the lookup, so it is there all the same.
+  await expect(page.getByTestId('login-access-link')).toHaveAttribute('href', 'https://alkem.io/innovatiemonitor', {
+    timeout: 15_000,
+  });
   await expect(page.getByRole('button', { name: /inloggen|sign in/i })).toBeEnabled();
 });

@@ -39,6 +39,7 @@ import { InitiativesTab } from './pages/InitiativesTab.js';
 import { CitiesTab } from './pages/CitiesTab.js';
 import { CityDetailsTab } from './pages/CityDetailsTab.js';
 import { UsageExplorerTab } from './pages/UsageExplorerTab.js';
+import { UsageA } from './components/layout-a/Usage.js';
 import { FunnelTab } from './pages/FunnelTab.js';
 import { EcosystemTab } from './pages/EcosystemTab.js';
 
@@ -99,10 +100,14 @@ function AppShell() {
   // their AppConfig rather than by forking this shell — Graph stays last either way.
   // Optional tabs are opt-in per dashboard via AppConfig rather than by forking this
   // shell; Graph stays last whatever is enabled.
+  // Layout A's sidebar lists the Funnel straight under the Dashboard; the tab row keeps
+  // its own order.
+  const funnelFirst = cfg.layout === 'sidebar' && cfg.funnel;
   const TABS: TabKey[] = [
-    ...BASE_TABS,
+    ...(funnelFirst ? (['dashboard', 'funnel'] as TabKey[]) : []),
+    ...BASE_TABS.filter((tab) => !funnelFirst || tab !== 'dashboard'),
     ...(cfg.usageExplorer ? (['usage'] as TabKey[]) : []),
-    ...(cfg.funnel ? (['funnel'] as TabKey[]) : []),
+    ...(cfg.funnel && !funnelFirst ? (['funnel'] as TabKey[]) : []),
     ...(cfg.ecosystem ? (['ecosystem'] as TabKey[]) : []),
     'graph',
   ];
@@ -236,7 +241,14 @@ function AppShell() {
             <CityDetailsTab openCityId={openCityId} openCitySeq={openCitySeq} />
           )}
           {active === 'cities' && <CitiesTab />}
-          {active === 'usage' && <UsageExplorerTab />}
+          {active === 'usage' &&
+            (cfg.layout === 'sidebar' ? (
+              <div className="load-strip-clearance h-full overflow-auto px-4 pt-4 pb-[max(1rem,var(--safe-bottom))] lg:px-7 lg:pt-[22px]">
+                <UsageA />
+              </div>
+            ) : (
+              <UsageExplorerTab />
+            ))}
           {active === 'funnel' && <FunnelTab />}
           {active === 'ecosystem' && <EcosystemTab />}
           {active === 'dashboard' && <DashboardTab />}
