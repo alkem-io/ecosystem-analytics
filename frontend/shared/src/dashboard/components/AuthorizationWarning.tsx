@@ -13,7 +13,7 @@ const link = 'font-medium text-primary underline-offset-2 hover:underline';
  * 1. You only see what YOU may see on Alkemio — and (feature 027, gated apps) you have
  *    access to this monitor as a member of the named Space(s), linked.
  * 2. (When the app sets `prototypeInfoUrl`) this is a prototype for wider feedback, with
- *    a link to where more information lives.
+ *    a BUTTON to the application's community Space, where more information lives.
  *
  * On a phone the full text costs a fifth of the viewport on every tab, so below `lg` it
  * collapses to one line and expands on tap. It stays a `role="note"` with its full text
@@ -55,13 +55,27 @@ export function AuthorizationWarning() {
       <FlaskConical className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-warning" aria-hidden />
       <span className="font-semibold">{t('warning.prototypeTitle', { defaultValue: 'Prototype' })}: </span>
       {t('warning.prototypeBody', {
-        defaultValue: 'this monitor is still a prototype, shared to gather wider feedback. More information:',
-      })}{' '}
-      <a href={prototypeInfoUrl} target="_blank" rel="noopener noreferrer" className={link}>
-        {t('warning.prototypeLink', { defaultValue: 'the Innovation monitor Space' })}
-        <ExternalLink className="ml-0.5 inline h-3 w-3 align-[-1px]" aria-hidden />
-      </a>
+        defaultValue:
+          'this monitor is still a prototype, shared to gather wider feedback. More information and getting involved: the Innovation monitor Space.',
+      })}
     </p>
+  ) : null;
+
+  // The way to the application's community Space: a real button, not a link in the text.
+  const communityButton = prototypeInfoUrl ? (
+    <a
+      href={prototypeInfoUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid="community-space-button"
+      className={cn(
+        'inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold whitespace-nowrap text-primary-foreground shadow-sm',
+        'hover:bg-primary-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+      )}
+    >
+      {t('warning.communityButton', { defaultValue: 'Visit the Innovation monitor Space' })}
+      <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+    </a>
   ) : null;
 
   const shell =
@@ -69,12 +83,13 @@ export function AuthorizationWarning() {
 
   if (!compact) {
     return (
-      <div role="note" className={shell}>
-        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden />
-        <div className="min-w-0 space-y-0.5">
+      <div role="note" className={cn(shell, 'items-center')}>
+        <AlertTriangle className="h-4 w-4 shrink-0 self-start mt-0.5 text-warning" aria-hidden />
+        <div className="min-w-0 flex-1 space-y-0.5">
           {accessLine}
           {prototypeLine}
         </div>
+        {communityButton}
       </div>
     );
   }
@@ -86,6 +101,7 @@ export function AuthorizationWarning() {
       <div className="min-w-0 flex-1 space-y-0.5">
         {accessLine}
         {prototypeLine}
+        {!collapsed && communityButton && <div className="pt-1.5">{communityButton}</div>}
       </div>
       <button
         type="button"

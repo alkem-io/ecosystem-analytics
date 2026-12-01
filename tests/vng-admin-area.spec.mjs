@@ -202,7 +202,8 @@ test('a viewer has no Space selection at all, and sees where their access comes 
   await expect(page.getByTestId('auth-access-via')).toContainText('Kenniscentrum Innovatie');
   await expect(page.getByTestId('auth-access-via')).toContainText(/als lid van|as a member of/);
   await expect(page.getByTestId('auth-access-via').getByRole('link', { name: 'Kenniscentrum Innovatie' })).toHaveAttribute('href', PG.url);
-  await expect(page.getByTestId('prototype-notice').getByRole('link')).toHaveAttribute('href', 'https://alkem.io/innovatiemonitor');
+  await expect(page.getByTestId('prototype-notice')).toBeVisible();
+  await expect(page.getByTestId('community-space-button')).toHaveAttribute('href', 'https://alkem.io/innovatiemonitor');
   await page.getByRole('button', { name: /Gebruikersmenu|User menu/ }).click();
   const box = page.getByTestId('user-access');
   await expect(box).toContainText(/Gebruiker|User/);

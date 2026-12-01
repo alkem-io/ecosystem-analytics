@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { RotateCcw } from 'lucide-react';
+import { ArrowUpRight, RotateCcw, X } from 'lucide-react';
 import { cn, proxyImageUrl, useAppConfig, useIsCompact } from '@ea/shared';
 import { useCityRows, useCoreLoadState, useGraphDataset } from '../../data/derive/index.js';
 import { useSelectionContext } from '../../hooks/SelectionContext.js';
 import type { CityRow } from '../../utils/cities.js';
 import { Card, TipProvider } from './primitives.js';
 import { BinLegend, binColor, useCodeOf } from './GemeenteMap.js';
-import { ShadedGemeenteMap } from './ShadedGemeenteMap.js';
+import { EMPHASIS_COLOR, ShadedGemeenteMap } from './ShadedGemeenteMap.js';
 import { GemeenteMark, InitiativeMark } from './InitiativeA.js';
 
 const GROEI = 'var(--series-groei)';
@@ -49,6 +49,8 @@ export function UsageA() {
   const [show, setShow] = useState<Show>('all');
   const [province, setProvince] = useState('');
   const [focus, setFocus] = useState<string | null>(null);
+  // The initiative picked in the list: its gemeenten are marked on the map. The page stays.
+  const [pickedId, setPickedId] = useState<string | null>(null);
   const [inView, setInView] = useState<Set<string>>(new Set());
   const [resetKey, setResetKey] = useState(0);
 
@@ -83,10 +85,59 @@ export function UsageA() {
 
   const focused = focus ? byCode.get(focus) : undefined;
 
+  // The picked initiative and the gemeenten that use it — everywhere, not only on screen.
+  // A pick the Alle / Groei / GemeenteDelers switch has filtered out counts as no pick.
+  const picked = useMemo(() => {
+    if (!pickedId) return null;
+    const codes = new Set<string>();
+    let found: { id: string; name: string; kind: 'groei' | 'gd' } | null = null;
+    for (const [code, c] of byCode) {
+      const i = c.initiatives.find((x) => x.id === pickedId);
+      if (!i || !keep(i.kind)) continue;
+      found ??= { id: i.id, name: i.name, kind: i.kind };
+      codes.add(code);
+    }
+    return found ? { ...found, codes } : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickedId, byCode, show]);
+  const pick = (id: string) => setPickedId((cur) => (cur === id ? null : id));
+  const pickedInView = picked ? visible.filter((code) => picked.codes.has(code)).length : 0;
+
+  const pickedBanner = picked && (
+    <div className="mb-3.5 rounded-lg border px-3 py-2.5" style={{ borderColor: EMPHASIS_COLOR, background: `color-mix(in srgb, ${EMPHASIS_COLOR} 8%, transparent)` }} data-testid="usage-picked">
+      <div className="flex items-start gap-2">
+        <i className="mt-[3px] block h-3.5 w-3.5 shrink-0 rounded-full border-2 border-white shadow-[0_0_0_1.5px_var(--tw-shadow-color)]" style={{ background: EMPHASIS_COLOR, ['--tw-shadow-color' as string]: EMPHASIS_COLOR }} aria-hidden />
+        <span className="min-w-0 flex-1 text-[13px] leading-snug text-foreground">
+          <b className="font-semibold">{picked.name}</b>
+          <span className="block text-muted-foreground">
+            {t('usageExplorer.a.pickedCount', { defaultValue: 'Gemarkeerd op de kaart: {{count}} gemeenten', count: picked.codes.size })}
+            {pickedInView !== picked.codes.size && ` · ${t('usageExplorer.a.pickedInView', { defaultValue: '{{count}} in beeld', count: pickedInView })}`}
+          </span>
+        </span>
+        <button
+          type="button"
+          onClick={() => setPickedId(null)}
+          aria-label={t('usageExplorer.a.pickedClear', { defaultValue: 'Markering wissen' })}
+          title={t('usageExplorer.a.pickedClear', { defaultValue: 'Markering wissen' })}
+          className="-mt-0.5 -mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <X className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+      {picked.kind === 'groei' && (
+        <button type="button" onClick={() => openSpace(picked.id)} className="mt-2 inline-flex h-[30px] items-center gap-1 rounded-md border border-[#cbd5e1] bg-card px-2.5 text-[13px] font-medium hover:bg-muted">
+          {t('usageExplorer.a.openInitiative', { defaultValue: 'Initiatief openen' })}
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      )}
+    </div>
+  );
+
   const reset = () => {
     setProvince('');
     setShow('all');
     setFocus(null);
+    setPickedId(null);
     setResetKey((k) => k + 1);
   };
 
@@ -118,6 +169,7 @@ export function UsageA() {
           {t('usageExplorer.a.clear', { defaultValue: 'Wissen' })}
         </button>
       </div>
+      {pickedBanner}
       <button type="button" onClick={() => openCity(focused.id)} className="mb-3 inline-flex h-9 items-center self-start rounded-lg border border-[#cbd5e1] bg-card px-3.5 text-sm font-medium hover:bg-muted">
         {t('usageExplorer.a.openProfile', { defaultValue: 'Gemeenteprofiel openen' })}
       </button>
@@ -127,7 +179,7 @@ export function UsageA() {
             .filter((i) => keep(i.kind))
             .sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, 'nl') : a.kind === 'groei' ? -1 : 1))
             .map((i) => (
-              <Row key={i.id} name={i.name} sub={i.kind === 'groei' ? 'Groei' : 'GemeenteDelers'} node={nodes.get(i.id)} onClick={i.kind === 'groei' ? () => openSpace(i.id) : undefined} />
+              <Row key={i.id} name={i.name} sub={i.kind === 'groei' ? 'Groei' : 'GemeenteDelers'} node={nodes.get(i.id)} onClick={() => pick(i.id)} selected={picked?.id === i.id} />
             ))
         ) : (
           <span className="px-2 text-sm text-muted-foreground">{t('usageExplorer.a.none', { defaultValue: 'Deze gemeente doet in de huidige selectie aan geen enkel initiatief mee.' })}</span>
@@ -138,8 +190,12 @@ export function UsageA() {
     <>
       <div className="mb-3.5">
         <h3 className="text-[14.5px] font-semibold text-foreground">{t('usageExplorer.a.inUse', { defaultValue: 'Initiatieven in gebruik in dit gebied' })}</h3>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">{t('usageExplorer.a.inUseSub', { defaultValue: 'Zoom of verschuif de kaart om het gebied te wijzigen.' })}</p>
+        <p className="mt-0.5 text-[13px] text-muted-foreground">
+          {t('usageExplorer.a.inUseSub', { defaultValue: 'Zoom of verschuif de kaart om het gebied te wijzigen.' })}{' '}
+          {t('usageExplorer.a.pickHint', { defaultValue: 'Klik op een initiatief om de gemeenten die het gebruiken te markeren.' })}
+        </p>
       </div>
+      {pickedBanner}
       <div className="-mx-2 flex flex-col">
         {ranking.slice(0, 50).map((r) => (
           <Row
@@ -147,7 +203,8 @@ export function UsageA() {
             name={r.name}
             sub={`${r.n} van ${visible.length} in beeld`}
             node={nodes.get(r.id)}
-            onClick={r.kind === 'groei' ? () => openSpace(r.id) : undefined}
+            onClick={() => pick(r.id)}
+            selected={picked?.id === r.id}
             bar={<span className="block h-3.5 w-14 shrink-0"><i className="block h-full rounded-r" style={{ width: `${(r.n / (ranking[0]?.n || 1)) * 100}%`, background: r.kind === 'groei' ? GROEI : GD }} /></span>}
           />
         ))}
@@ -207,6 +264,12 @@ export function UsageA() {
             footer={
               <>
                 <BinLegend title={t('dashboard.a.perGemeente', { defaultValue: 'Initiatieven per gemeente' })} />
+                {picked && (
+                  <span className="inline-flex min-w-0 items-center gap-1.5" data-testid="usage-picked-legend">
+                    <i className="block h-3 w-3 shrink-0 rounded-full border-2 border-white" style={{ background: EMPHASIS_COLOR, boxShadow: `0 0 0 1.5px ${EMPHASIS_COLOR}` }} aria-hidden />
+                    <span className="truncate">{t('usageExplorer.a.pickedLegend', { defaultValue: 'Gebruikt {{name}}', name: picked.name })}</span>
+                  </span>
+                )}
                 <span className="flex-1" />
                 {!compact && <span>{t('dashboard.a.zoomHint', { defaultValue: 'Gebruik ⌘ + scrollen om in te zoomen' })}</span>}
               </>
@@ -221,6 +284,7 @@ export function UsageA() {
                 ariaLabel={t('usageExplorer.a.mapTitle', { defaultValue: 'Initiatieven per gemeente' })}
                 province={province || null}
                 highlight={focus}
+                emphasis={picked?.codes ?? null}
                 fill={(code) => binColor(count(byCode.get(code)))}
                 tip={(code, name) => {
                   const c = byCode.get(code);
@@ -228,7 +292,7 @@ export function UsageA() {
                     title: name,
                     image: c?.node.avatarUrl ? proxyImageUrl(c.node.avatarUrl) : null,
                     initial: name[0],
-                    lines: [c?.provinceName ?? ''].filter(Boolean),
+                    lines: [c?.provinceName ?? '', picked?.codes.has(code) ? t('usageExplorer.a.pickedLegend', { defaultValue: 'Gebruikt {{name}}', name: picked.name }) : ''].filter(Boolean),
                     rows: [
                       [t('dashboard.groei', { defaultValue: 'Groei' }), c?.groeiCount ?? 0],
                       ...(state.includeInitiatives ? ([[t('dashboard.gemeenteDelers', { defaultValue: 'GemeenteDelers' }), c?.gdCount ?? 0]] as [string, number][]) : []),
@@ -250,7 +314,7 @@ export function UsageA() {
   );
 }
 
-function Row({ name, sub, node, onClick, bar }: { name: string; sub: string; node: ReturnType<Map<string, import('@server/types/graph.js').GraphNode>['get']>; onClick?: () => void; bar?: React.ReactNode }) {
+function Row({ name, sub, node, onClick, bar, selected }: { name: string; sub: string; node: ReturnType<Map<string, import('@server/types/graph.js').GraphNode>['get']>; onClick?: () => void; bar?: React.ReactNode; selected?: boolean }) {
   const body = (
     <>
       <InitiativeMark node={node} name={name} size={32} />
@@ -262,7 +326,13 @@ function Row({ name, sub, node, onClick, bar }: { name: string; sub: string; nod
     </>
   );
   return onClick ? (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-muted">
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected ?? false}
+      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-muted"
+      style={selected ? { boxShadow: `inset 3px 0 0 ${EMPHASIS_COLOR}`, background: `color-mix(in srgb, ${EMPHASIS_COLOR} 10%, transparent)` } : undefined}
+    >
       {body}
     </button>
   ) : (

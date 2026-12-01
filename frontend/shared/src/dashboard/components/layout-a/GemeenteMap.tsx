@@ -146,6 +146,7 @@ export function GemeenteMap({
   onClick,
   province = null,
   highlight = null,
+  emphasis = null,
   markers = [],
   labels = [],
   zoomable = true,
@@ -160,6 +161,8 @@ export function GemeenteMap({
   /** Province slug: frames that province and fades the rest. */
   province?: string | null;
   highlight?: string | null;
+  /** Gemeenten outlined in the emphasis colour, their fill untouched. */
+  emphasis?: ReadonlySet<string> | null;
   markers?: MapMarker[];
   labels?: MapLabel[];
   zoomable?: boolean;
@@ -347,6 +350,15 @@ export function GemeenteMap({
               );
             })}
             <path d={geo.provinceOutline} fill="none" stroke="#fff" strokeWidth={1.8} vectorEffect="non-scaling-stroke" pointerEvents="none" />
+            {emphasis &&
+              geo.shapes
+                .filter((sh) => emphasis.has(sh.code))
+                .map((sh) => (
+                  <g key={sh.code} fill="none" vectorEffect="non-scaling-stroke" pointerEvents="none" strokeLinejoin="round">
+                    <path d={sh.d} stroke="#fff" strokeWidth={5.5} vectorEffect="non-scaling-stroke" />
+                    <path d={sh.d} stroke="#f97316" strokeWidth={3} vectorEffect="non-scaling-stroke" />
+                  </g>
+                ))}
             {highlight && geo.byCode.get(highlight) && (
               <path
                 d={geo.byCode.get(highlight)!.d}

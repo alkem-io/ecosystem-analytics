@@ -117,6 +117,14 @@ function loadOutlines(): Promise<Outlines> {
 const NL: [number, number, number, number] = [3.31, 50.75, 7.23, 53.56];
 
 /**
+ * The emphasis mark: a hue the count scale (light to dark blue) never uses, so marking a
+ * gemeente says nothing about its count. Exported for the legend that explains it.
+ */
+export const EMPHASIS_COLOR = '#f97316';
+const codeIn = (codes: Iterable<string>): FilterSpecification =>
+  ['in', ['get', 'code'], ['literal', [...codes]]] as unknown as FilterSpecification;
+
+/**
  * Bring the basemap's detail in by zoom, counted from `z`, the zoom that fits the country:
  * +0 whole country, +1.5 a province, +3 a region, +4.5 a city, +6 streets.
  */
@@ -154,6 +162,7 @@ export function ShadedGemeenteMap({
   onClick,
   province = null,
   highlight = null,
+  emphasis = null,
   className,
   ariaLabel,
   onView,
@@ -164,6 +173,12 @@ export function ShadedGemeenteMap({
   /** Province slug: frames that province and fades the rest. */
   province?: string | null;
   highlight?: string | null;
+  /**
+   * Gemeenten to make stand out WITHOUT touching their colour: an orange outline (white
+   * cased, above the roads) and a dot at the centre, which is what still reads for a small
+   * gemeente when the whole country is on screen.
+   */
+  emphasis?: ReadonlySet<string> | null;
   className?: string;
   ariaLabel: string;
   /** Called with the gemeenten whose centre is on screen, whenever the view settles. */
@@ -272,6 +287,34 @@ export function ShadedGemeenteMap({
           const firstName = m.getStyle().layers.find((l) => l.type === 'symbol')?.id;
           m.addSource('mask', { type: 'geojson', data: geo.mask });
           m.addLayer({ id: 'nl-mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#ffffff' } }, firstName);
+          // The emphasis marks: above the roads so they are never cut up, below the mask
+          // and the names. Empty until `emphasis` names some gemeenten.
+          m.addSource('gem-centre', {
+            type: 'geojson',
+            data: {
+              type: 'FeatureCollection',
+              features: [...geo.centre].map(([code, c]) => ({ type: 'Feature', properties: { code }, geometry: { type: 'Point', coordinates: c } })),
+            },
+          });
+          const none = codeIn([]);
+          const round = { 'line-join': 'round' } as const;
+          m.addLayer({ id: 'gem-emph-casing', type: 'line', source: 'gem', layout: round, paint: { 'line-color': '#ffffff', 'line-width': 5.5 }, filter: none }, 'nl-mask');
+          m.addLayer({ id: 'gem-emph', type: 'line', source: 'gem', layout: round, paint: { 'line-color': EMPHASIS_COLOR, 'line-width': 3 }, filter: none }, 'nl-mask');
+          m.addLayer(
+            {
+              id: 'gem-emph-dot',
+              type: 'circle',
+              source: 'gem-centre',
+              paint: {
+                'circle-color': EMPHASIS_COLOR,
+                'circle-stroke-color': '#ffffff',
+                'circle-stroke-width': 2,
+                'circle-radius': ['interpolate', ['linear'], ['zoom'], z, 4.5, z + 3, 7],
+              },
+              filter: none,
+            },
+            'nl-mask',
+          );
           for (const l of m.getStyle().layers) {
             if (l.type !== 'symbol') continue;
             const own = m.getFilter(l.id);
@@ -363,6 +406,15 @@ export function ShadedGemeenteMap({
     if (ready) mapRef.current?.setFilter('gem-focus', ['==', ['get', 'code'], highlight ?? '']);
   }, [ready, highlight]);
 
+  // The gemeenten made to stand out.
+  const emphasisKey = emphasis ? [...emphasis].sort().join() : '';
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    const f = codeIn(emphasisKey ? emphasisKey.split(',') : []);
+    for (const id of ['gem-emph-casing', 'gem-emph', 'gem-emph-dot']) map.setFilter(id, f);
+  }, [ready, emphasisKey]);
+
   // Keep the canvas sized to the card.
   useEffect(() => {
     const box = boxRef.current;
@@ -382,6 +434,7 @@ export function ShadedGemeenteMap({
         onClick={onClick}
         province={province}
         highlight={highlight}
+        emphasis={emphasis}
         onView={onView}
       />
     );
