@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Loader2, LogIn } from 'lucide-react';
+import { ArrowUpRight, Loader2, LogIn, Users } from 'lucide-react';
 import { AccessSpaceList, cn, login, useAppConfig } from '@ea/shared';
 
 // Full Alkemio logo (symbol + wordmark), bundled as an asset and shown small in the
@@ -80,7 +80,7 @@ function useAuthError(): string | null {
  */
 export function LoginScreen() {
   const { t } = useTranslation();
-  const { Logo } = useAppConfig();
+  const { Logo, prototypeInfoUrl: communityUrl } = useAppConfig();
   const { url, loading } = useEnvironment();
   const name = useMemo(() => deriveEnvironmentName(url), [url]);
   const authError = useAuthError();
@@ -158,6 +158,50 @@ export function LoginScreen() {
           </div>
         )}
 
+        {/* Who can use this monitor. An app with a community Space says so in one prominent
+            box — who has access, and where to read more and get involved — instead of
+            listing every Space that grants access. Shown whether or not the Space list
+            loaded: the box needs nothing from it. */}
+        {communityUrl && (access.gated || access.error) && (
+          <div
+            className="mb-6 rounded-xl border-2 border-primary/30 bg-primary/5 px-5 py-4 text-left"
+            data-testid="login-access"
+          >
+            <div className="flex items-start gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+                <Users className="h-[18px] w-[18px]" aria-hidden />
+              </span>
+              <div className="min-w-0">
+                <p className="text-base font-semibold leading-snug text-foreground">
+                  {t('login.communityHeading', {
+                    defaultValue: 'Members of the Innovation monitor Space have access',
+                  })}
+                </p>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  {t('login.communityBody', {
+                    defaultValue:
+                      'Not a member yet? The Space on Alkemio has more information and is where you can get involved.',
+                  })}
+                </p>
+              </div>
+            </div>
+            <a
+              href={communityUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="login-access-link"
+              className={cn(
+                'mt-3 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg border border-primary/40 bg-card px-4',
+                'text-sm font-semibold text-primary hover:bg-primary/10',
+                'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
+              )}
+            >
+              {t('login.communityCta', { defaultValue: 'More information and get involved' })}
+              <ArrowUpRight className="h-4 w-4" aria-hidden />
+            </a>
+          </div>
+        )}
+
         {/* Prompt + CTA */}
         <p className="text-sm leading-relaxed text-muted-foreground">
           {t('login.prompt', { defaultValue: 'Sign in with your Alkemio account to continue.' })}
@@ -188,9 +232,9 @@ export function LoginScreen() {
             : t('login.cta', { defaultValue: 'Sign in' })}
         </button>
 
-        {/* Who can use this monitor (feature 027). An ungated app shows nothing; a failed
-            lookup shows a generic line instead of a list. */}
-        {access.gated && access.spaces.length > 0 && (
+        {/* Apps without a community Space (feature 027): the Spaces that grant access. An
+            ungated app shows nothing; a failed lookup shows a generic line instead of a list. */}
+        {!communityUrl && access.gated && access.spaces.length > 0 && (
           <div className="mt-6 rounded-lg border border-border px-4 py-3 text-left" data-testid="login-access">
             <AccessSpaceList
               heading={t('login.accessHeading', {
@@ -202,7 +246,7 @@ export function LoginScreen() {
             />
           </div>
         )}
-        {access.error && (
+        {!communityUrl && access.error && (
           <p className="mt-6 text-left text-xs text-muted-foreground" data-testid="login-access-generic">
             {t('login.accessGeneric', {
               defaultValue: 'Access is granted to members of designated Spaces on Alkemio.',

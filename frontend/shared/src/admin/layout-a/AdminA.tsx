@@ -48,15 +48,15 @@ export function AdminA({ canManage, noAccess }: { canManage: boolean; noAccess: 
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
-  // The dashboard's own views, in its order.
+  // The dashboard's own views, in its sidebar order (Funnel under Dashboard).
   const views = [
     'dashboard',
+    ...(cfg.funnel ? ['funnel'] : []),
     'details',
     'initiatives',
     'cityDetails',
     'cities',
     ...(cfg.usageExplorer ? ['usage'] : []),
-    ...(cfg.funnel ? ['funnel'] : []),
     ...(cfg.ecosystem ? ['ecosystem'] : []),
     'graph',
   ];

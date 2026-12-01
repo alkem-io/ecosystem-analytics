@@ -21,6 +21,10 @@ const SOURCES = import.meta.glob(
 const rel = (path: string) => path.replace(/^.*\/shared\/src\/dashboard\//, '');
 const ALLOWED_FETCHES = new Map([
   ['pages/GraphTab.tsx', /fetch\(resolveMapConfig\(mapRegion\)\.url\)/],
+  // Layout A's flat gemeente map: the static outline files, not data (loaded once per page).
+  ['components/layout-a/GemeenteMap.tsx', /fetch\('\/maps\/(gemeenten\.json|netherlands\.geojson)'\)/g],
+  // Layout A's shaded street map: the same static outline files.
+  ['components/layout-a/ShadedGemeenteMap.tsx', /fetch\('\/maps\/(gemeenten\.json|netherlands\.geojson)'\)/g],
   ['components/LoginScreen.tsx', /fetch\('\/api\/(features|auth\/access\/spaces)'\)/g],
 ]);
 const FORBIDDEN = [

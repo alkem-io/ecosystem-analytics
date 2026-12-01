@@ -161,6 +161,11 @@ function TipBody({ c }: { c: TipContent }) {
 }
 
 /** Spread onto any element (HTML or SVG) to give it a tooltip. */
+/** The tooltip itself, for a canvas map that has no React mouse events to hand out. */
+export function useTipApi(): TipApi | null {
+  return useContext(TipContext);
+}
+
 export function useTip() {
   const api = useContext(TipContext);
   return useCallback(

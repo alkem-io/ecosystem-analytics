@@ -18,7 +18,10 @@
     "errorCancelled": "Your sign-in was cancelled before it completed. You can try again below.",
     "errorExpired": "That sign-in request is no longer valid — it took too long, or it was already completed in another tab. Please sign in again.",
     "errorFailed": "We couldn't complete sign-in with Alkemio. This is usually a temporary problem with the sign-in service rather than your account. Please try again — if it keeps happening, contact your Alkemio administrator.",
-    "poweredBy": "Powered by"
+    "poweredBy": "Powered by",
+    "communityHeading": "Members of the Innovation monitor Space have access",
+    "communityBody": "Not a member yet? The Space on Alkemio has more information and is where you can get involved.",
+    "communityCta": "More information and get involved"
   },
   "access": {
     "noAccessTitle": "You do not have access",
@@ -274,8 +277,9 @@
     "expand": "Show more",
     "collapse": "Show less",
     "prototypeTitle": "Prototype",
-    "prototypeBody": "this monitor is still a prototype, shared to gather wider feedback. More information:",
-    "prototypeLink": "the Innovation monitor Space"
+    "prototypeBody": "this monitor is still a prototype, shared to gather wider feedback. More information and getting involved: the Innovation monitor Space.",
+    "prototypeLink": "the Innovation monitor Space",
+    "communityButton": "Visit the Innovation monitor Space"
   },
   "provenance": {
     "gd": "GemeenteDelers was a VNG programme (2021–2025) with around 305 initiatives, originally published at vng.nl/praktijkvoorbeelden."
@@ -453,7 +457,14 @@
       "province": "Province",
       "allProvinces": "All of the Netherlands",
       "reset": "Reset view",
-      "mapTitle": "Initiatives per municipality"
+      "mapTitle": "Initiatives per municipality",
+      "pickHint": "Click an initiative to mark the municipalities that use it.",
+      "pickedCount_one": "Marked on the map: {{count}} municipality",
+      "pickedCount_other": "Marked on the map: {{count}} municipalities",
+      "pickedInView": "{{count}} in view",
+      "pickedClear": "Clear marking",
+      "openInitiative": "Open initiative",
+      "pickedLegend": "Uses {{name}}"
     }
   },
   "handelen": {

@@ -18,7 +18,10 @@
     "errorCancelled": "Je inlogpoging is afgebroken voordat die klaar was. Je kunt het hieronder opnieuw proberen.",
     "errorExpired": "Die inlogpoging is niet meer geldig: het duurde te lang, of je bent al ingelogd in een ander tabblad. Log opnieuw in.",
     "errorFailed": "Inloggen via Alkemio is niet gelukt. Meestal is dat een tijdelijk probleem met de inlogdienst, niet met je account. Probeer het opnieuw; blijft het gebeuren, neem dan contact op met je Alkemio-beheerder.",
-    "poweredBy": "Mogelijk gemaakt door"
+    "poweredBy": "Mogelijk gemaakt door",
+    "communityHeading": "Leden van de Innovatiemonitor-Space hebben toegang",
+    "communityBody": "Nog geen lid? In de Space op Alkemio vind je meer informatie en kun je meedoen.",
+    "communityCta": "Meer informatie en meedoen"
   },
   "access": {
     "noAccessTitle": "Je hebt geen toegang",
@@ -274,8 +277,9 @@
     "expand": "Meer tonen",
     "collapse": "Minder tonen",
     "prototypeTitle": "Prototype",
-    "prototypeBody": "deze monitor is nog een prototype, gedeeld om bredere feedback op te halen. Meer informatie:",
-    "prototypeLink": "de Innovatiemonitor-Space"
+    "prototypeBody": "deze monitor is nog een prototype, gedeeld om bredere feedback op te halen. Meer informatie en meedoen: de Innovatiemonitor-Space.",
+    "prototypeLink": "de Innovatiemonitor-Space",
+    "communityButton": "Naar de Innovatiemonitor-Space"
   },
   "provenance": {
     "gd": "GemeenteDelers was een VNG-programma (2021–2025) met circa 305 initiatieven, oorspronkelijk gepubliceerd op vng.nl/praktijkvoorbeelden."
@@ -453,7 +457,14 @@
       "province": "Provincie",
       "allProvinces": "Heel Nederland",
       "reset": "Weergave herstellen",
-      "mapTitle": "Initiatieven per gemeente"
+      "mapTitle": "Initiatieven per gemeente",
+      "pickHint": "Klik op een initiatief om de gemeenten die het gebruiken te markeren.",
+      "pickedCount_one": "Gemarkeerd op de kaart: {{count}} gemeente",
+      "pickedCount_other": "Gemarkeerd op de kaart: {{count}} gemeenten",
+      "pickedInView": "{{count}} in beeld",
+      "pickedClear": "Markering wissen",
+      "openInitiative": "Initiatief openen",
+      "pickedLegend": "Gebruikt {{name}}"
     }
   },
   "handelen": {
