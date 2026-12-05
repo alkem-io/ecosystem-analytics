@@ -417,7 +417,8 @@
       "gd-initiatives": "GemeenteDelers-initiatieven",
       "activity": "Handelen",
       "organizations": "Organisatieprofielen",
-      "gemeente-locations": "Gemeentelocaties"
+      "gemeente-locations": "Gemeentelocaties",
+      "community-leads": "Trekkers van de community-Space"
     },
     "stage": {
       "queued": "In wachtrij",
@@ -446,6 +447,7 @@
       "activity": "Handelen zijn niet beschikbaar.",
       "organizations": "Organisatieprofielen zijn niet beschikbaar.",
       "gemeente-locations": "Gemeentelocaties zijn niet beschikbaar.",
+      "community-leads": "De trekkers van de community-Space zijn niet beschikbaar.",
       "generic": "Er ging iets mis bij het laden."
     },
     "waitingFor": "Wachten op {{item}}…",

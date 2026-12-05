@@ -16,7 +16,7 @@ const GD = 'var(--series-gd)';
 const plain = (n: string) => n.replace(/^gemeente\s+/i, '');
 
 /** Term → how many of the given initiatives carry it, most frequent first. */
-function tally(lists: string[][]): [string, number][] {
+export function tally(lists: string[][]): [string, number][] {
   const m = new Map<string, number>();
   for (const l of lists) for (const v of new Set(l)) m.set(v, (m.get(v) ?? 0) + 1);
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nl'));
@@ -63,10 +63,43 @@ export function MiniCloud({ terms, max, short }: { terms: [string, number][]; ma
   );
 }
 
+/**
+ * A word cloud of terms sized (and darkened) by how many initiatives carry them, the most
+ * frequent in the middle. `grow` is how many px the most frequent term gains over the least.
+ */
+export function TermCloud({ terms, max, grow = 9 }: { terms: [string, number][]; max: number; grow?: number }) {
+  const { t } = useTranslation();
+  const tip = useTip();
+  const top = terms.slice(0, max);
+  if (!top.length)
+    return <span className="text-[12.5px] text-muted-foreground">{t('details.noClassifications', { defaultValue: 'Nog niet ingedeeld' })}</span>;
+  const hi = top[0][1];
+  const lo = top[top.length - 1][1];
+  const arranged: [string, number][] = [];
+  top.forEach((x, i) => (i % 2 ? arranged.unshift(x) : arranged.push(x)));
+  return (
+    <div className="flex flex-wrap items-baseline justify-center gap-x-2.5 gap-y-0.5 text-center leading-tight">
+      {arranged.map(([v, n]) => {
+        const k = hi === lo ? 0.5 : Math.sqrt((n - lo) / (hi - lo));
+        return (
+          <span
+            key={v}
+            className="cursor-default rounded px-1"
+            style={{ fontSize: `${12 + k * grow}px`, color: ink(k), fontWeight: k > 0.55 ? 650 : 500 }}
+            {...tip({ title: v, rows: [[t('dashboard.a.initiatives', { defaultValue: 'Initiatieven' }), n]] })}
+          >
+            {v}
+          </span>
+        );
+      })}
+      {terms.length > max && <span className="text-[12.5px] text-muted-foreground">+{terms.length - max} meer</span>}
+    </div>
+  );
+}
+
 /** The three per-gemeente clouds (Thema's / NDS / VNG 2030) for the Gemeente page. */
 function Clouds({ row, stacked, compact }: { row: CityRow; stacked: boolean; compact: boolean }) {
   const { t } = useTranslation();
-  const tip = useTip();
   const groups: [string, [string, number][]][] = [
     [t('citiesTab.colThemes', { defaultValue: 'Thema’s' }), tally(row.initiatives.map((i) => i.themes))],
     [t('dashboard.a.ndsPriority', { defaultValue: 'NDS-prioriteit' }), tally(row.initiatives.map((i) => i.nds))],
@@ -75,38 +108,12 @@ function Clouds({ row, stacked, compact }: { row: CityRow; stacked: boolean; com
   const max = compact ? 14 : 30;
   return (
     <div className={cn('grid gap-x-6 gap-y-3.5 rounded-lg bg-muted px-[18px] py-4', stacked || compact ? 'grid-cols-1' : 'grid-cols-3')}>
-      {groups.map(([label, terms]) => {
-        const top = terms.slice(0, max);
-        const hi = top[0]?.[1] ?? 1;
-        const lo = top[top.length - 1]?.[1] ?? 1;
-        const arranged: [string, number][] = [];
-        top.forEach((x, i) => (i % 2 ? arranged.unshift(x) : arranged.push(x)));
-        return (
-          <div key={label}>
-            <h4 className="mb-1 text-[11.5px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">{label}</h4>
-            {top.length ? (
-              <div className="flex flex-wrap items-baseline justify-center gap-x-2.5 gap-y-0.5 text-center leading-tight">
-                {arranged.map(([v, n]) => {
-                  const k = hi === lo ? 0.5 : Math.sqrt((n - lo) / (hi - lo));
-                  return (
-                    <span
-                      key={v}
-                      className="cursor-default rounded px-1"
-                      style={{ fontSize: `${12 + k * (compact ? 6 : 9)}px`, color: ink(k), fontWeight: k > 0.55 ? 650 : 500 }}
-                      {...tip({ title: v, rows: [[t('dashboard.a.initiatives', { defaultValue: 'Initiatieven' }), n]] })}
-                    >
-                      {v}
-                    </span>
-                  );
-                })}
-                {terms.length > max && <span className="text-[12.5px] text-muted-foreground">+{terms.length - max} meer</span>}
-              </div>
-            ) : (
-              <span className="text-[12.5px] text-muted-foreground">{t('details.noClassifications', { defaultValue: 'Nog niet ingedeeld' })}</span>
-            )}
-          </div>
-        );
-      })}
+      {groups.map(([label, terms]) => (
+        <div key={label}>
+          <h4 className="mb-1 text-[11.5px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">{label}</h4>
+          <TermCloud terms={terms} max={max} grow={compact ? 6 : 9} />
+        </div>
+      ))}
     </div>
   );
 }

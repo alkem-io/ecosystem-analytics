@@ -1,0 +1,35 @@
+# "Register an initiative" (Beheer). Alkemio is the judge of every one of these; a refusal
+# is reported to the manager, step by step.
+
+mutation RegisterInitiativeSpace($spaceData: CreateSpaceOnAccountInput!) {
+  createSpace(spaceData: $spaceData) {
+    id
+    nameID
+    visibility
+    about {
+      profile {
+        displayName
+        url
+      }
+    }
+  }
+}
+
+mutation RegisterInitiativeClassification($spaceId: UUID!, $templateId: UUID!, $displayLabel: String) {
+  addClassificationEntryFromTemplate(
+    classificationData: { spaceID: $spaceId, templateID: $templateId, displayLabel: $displayLabel }
+  ) {
+    id
+    displayLabel
+  }
+}
+
+# createSpace has no visibility input, so "starts inactive" is a second step — and this
+# mutation belongs to the platform-admin family: a manager without that role is refused,
+# which the registration reports instead of hiding.
+mutation RegisterInitiativeInactive($spaceId: UUID!) {
+  adminUpdateSpaceVisibility(updateData: { spaceID: $spaceId, visibility: INACTIVE }) {
+    id
+    visibility
+  }
+}

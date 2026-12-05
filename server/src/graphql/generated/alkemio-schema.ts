@@ -8454,7 +8454,7 @@ export type Query = {
   activityFeedGrouped: Array<ActivityLogEntry>;
   /** Retrieve the ActivityLog for the specified Collaboration */
   activityLogOnCollaboration: Array<ActivityLogEntry>;
-  /** Get an Actor by ID. Returns null if not found. */
+  /** Get an Actor by ID. Null, with an error, when the Actor is not available to the caller. */
   actor?: Maybe<ActorFull>;
   /** All Actors that hold credentials matching the supplied criteria. */
   actorsWithCredential: Array<ActorFull>;
@@ -18292,6 +18292,29 @@ export type SpaceAboutOnlyFragmentFragment = { id: string, nameID: string, creat
 
 export type SpaceGraphInfoFragmentFragment = { id: string, nameID: string, createdDate: Date, visibility: SpaceVisibility, about: { id: string, isContentPublic: boolean, membership: { myPrivileges?: Array<AuthorizationPrivilege> | undefined }, classifications: Array<{ id: string, displayLabel: string, cardinality: ClassificationCardinality, display: boolean, sortOrder: number, values: Array<{ id: string, label: string }>, selectedValues: Array<{ id: string, label: string }> }>, profile: { id: string, displayName: string, tagline?: string | undefined, url: string, location?: { country?: string | undefined, city?: string | undefined, geoLocation: { latitude?: number | undefined, longitude?: number | undefined } } | undefined, avatar?: { uri: string } | undefined, banner?: { uri: string } | undefined, bannerWide?: { uri: string } | undefined, tagsets?: Array<{ name: string, tags: Array<string>, type: TagsetType, allowedValues: Array<string> }> | undefined } }, community: { id: string, roleSet: { memberUsers: Array<{ id: string }>, memberOrganizations: Array<{ id: string, nameID: string, profile?: { displayName: string, url: string, avatar?: { uri: string } | undefined, location?: { country?: string | undefined, city?: string | undefined, geoLocation: { latitude?: number | undefined, longitude?: number | undefined } } | undefined, tagsets?: Array<{ name: string, tags: Array<string>, type: TagsetType }> | undefined } | undefined }>, leadOrganizations: Array<{ id: string, nameID: string, profile?: { displayName: string, url: string, avatar?: { uri: string } | undefined, location?: { country?: string | undefined, city?: string | undefined, geoLocation: { latitude?: number | undefined, longitude?: number | undefined } } | undefined, tagsets?: Array<{ name: string, tags: Array<string>, type: TagsetType }> | undefined } | undefined }>, leadUsers: Array<{ id: string }>, adminUsers: Array<{ id: string }> } }, subspaces: Array<{ id: string, nameID: string, createdDate: Date, visibility: SpaceVisibility, about: { id: string, isContentPublic: boolean, membership: { myPrivileges?: Array<AuthorizationPrivilege> | undefined }, classifications: Array<{ id: string, displayLabel: string, cardinality: ClassificationCardinality, display: boolean, sortOrder: number, values: Array<{ id: string, label: string }>, selectedValues: Array<{ id: string, label: string }> }>, profile: { id: string, displayName: string, tagline?: string | undefined, url: string, location?: { country?: string | undefined, city?: string | undefined, geoLocation: { latitude?: number | undefined, longitude?: number | undefined } } | undefined, avatar?: { uri: string } | undefined, banner?: { uri: string } | undefined, bannerWide?: { uri: string } | undefined, tagsets?: Array<{ name: string, tags: Array<string>, type: TagsetType, allowedValues: Array<string> }> | undefined } } }> };
 
+export type RegisterInitiativeSpaceMutationVariables = Exact<{
+  spaceData: CreateSpaceOnAccountInput;
+}>;
+
+
+export type RegisterInitiativeSpaceMutation = { createSpace: { id: string, nameID: string, visibility: SpaceVisibility, about: { profile: { displayName: string, url: string } } } };
+
+export type RegisterInitiativeClassificationMutationVariables = Exact<{
+  spaceId: Scalars['UUID']['input'];
+  templateId: Scalars['UUID']['input'];
+  displayLabel?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type RegisterInitiativeClassificationMutation = { addClassificationEntryFromTemplate: { id: string, displayLabel: string } };
+
+export type RegisterInitiativeInactiveMutationVariables = Exact<{
+  spaceId: Scalars['UUID']['input'];
+}>;
+
+
+export type RegisterInitiativeInactiveMutation = { adminUpdateSpaceVisibility: { id: string, visibility: SpaceVisibility } };
+
 export type UpdateClassificationSelectionMutationVariables = Exact<{
   entryId: Scalars['UUID']['input'];
   selectedValueIDs: Array<Scalars['String']['input']> | Scalars['String']['input'];
@@ -18463,6 +18486,59 @@ export type OrganizationByNameIdQueryVariables = Exact<{
 
 export type OrganizationByNameIdQuery = { lookupByName: { organization?: string | undefined } };
 
+export type RegistrationAccountFragment = { id: string, authorization?: { myPrivileges?: Array<AuthorizationPrivilege> | undefined } | undefined, host?: { id: string, profile?: { displayName: string, url: string } | undefined } | undefined };
+
+export type RegistrationHostBySpaceQueryVariables = Exact<{
+  nameId: Scalars['NameID']['input'];
+}>;
+
+
+export type RegistrationHostBySpaceQuery = { lookupByName: { space?: { id: string, account: { id: string, authorization?: { myPrivileges?: Array<AuthorizationPrivilege> | undefined } | undefined, host?: { id: string, profile?: { displayName: string, url: string } | undefined } | undefined } } | undefined } };
+
+export type RegistrationOrganizationIdQueryVariables = Exact<{
+  nameId: Scalars['NameID']['input'];
+}>;
+
+
+export type RegistrationOrganizationIdQuery = { lookupByName: { organization?: string | undefined } };
+
+export type RegistrationHostByOrganizationQueryVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type RegistrationHostByOrganizationQuery = { lookup: { organization?: { id: string, account?: { id: string, authorization?: { myPrivileges?: Array<AuthorizationPrivilege> | undefined } | undefined, host?: { id: string, profile?: { displayName: string, url: string } | undefined } | undefined } | undefined } | undefined } };
+
+export type RegistrationEntitlementsQueryVariables = Exact<{
+  accountId: Scalars['UUID']['input'];
+}>;
+
+
+export type RegistrationEntitlementsQuery = { lookup: { account?: { id: string, license: { entitlements: Array<{ type: LicenseEntitlementType, dataType: LicenseEntitlementDataType, enabled: boolean, isAvailable: boolean, limit: number, usage: number }> } } | undefined } };
+
+export type RegistrationPackFragment = { id: string, profile: { displayName: string, url: string }, templatesSet?: { classificationTemplates: Array<{ id: string, profile: { displayName: string } }> } | undefined };
+
+export type RegistrationPackIdQueryVariables = Exact<{
+  nameId: Scalars['NameID']['input'];
+}>;
+
+
+export type RegistrationPackIdQuery = { lookupByName: { innovationPack?: string | undefined } };
+
+export type RegistrationPackQueryVariables = Exact<{
+  id: Scalars['UUID']['input'];
+}>;
+
+
+export type RegistrationPackQuery = { lookup: { innovationPack?: { id: string, profile: { displayName: string, url: string }, templatesSet?: { classificationTemplates: Array<{ id: string, profile: { displayName: string } }> } | undefined } | undefined } };
+
+export type RegistrationAccountPacksQueryVariables = Exact<{
+  accountId: Scalars['UUID']['input'];
+}>;
+
+
+export type RegistrationAccountPacksQuery = { lookup: { account?: { id: string, innovationPacks: Array<{ id: string, profile: { displayName: string, url: string }, templatesSet?: { classificationTemplates: Array<{ id: string, profile: { displayName: string } }> } | undefined }> } | undefined } };
+
 export type SpaceAboutOnlyByNameQueryVariables = Exact<{
   nameId: Scalars['NameID']['input'];
 }>;
@@ -18483,6 +18559,13 @@ export type SpaceClassificationsQueryVariables = Exact<{
 
 
 export type SpaceClassificationsQuery = { lookupByName: { space?: { id: string, nameID: string, about: { classifications: Array<{ id: string, displayLabel: string, cardinality: ClassificationCardinality, display: boolean, sortOrder: number, values: Array<{ id: string, label: string }>, selectedValues: Array<{ id: string, label: string }> }>, profile: { displayName: string, tagsets?: Array<{ name: string, tags: Array<string> }> | undefined } } } | undefined } };
+
+export type SpaceLeadsQueryVariables = Exact<{
+  nameId: Scalars['NameID']['input'];
+}>;
+
+
+export type SpaceLeadsQuery = { lookupByName: { space?: { id: string, about: { profile: { displayName: string, url: string }, membership: { leadUsers: Array<{ id: string, profile?: { displayName: string, url: string, avatar?: { uri: string } | undefined } | undefined }>, leadOrganizations: Array<{ id: string, profile?: { displayName: string, url: string, avatar?: { uri: string } | undefined } | undefined }> } } } | undefined } };
 
 export type SpacesForSelectorQueryVariables = Exact<{
   limit?: InputMaybe<Scalars['Float']['input']>;

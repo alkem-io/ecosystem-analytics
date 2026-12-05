@@ -91,6 +91,9 @@ vng:
   # Gemeente geo-location set (feature 019). Selection-independent reference data —
   # gemeente locations change on municipal reorganisation, an annual event at most.
   geo_cache_ttl_hours: ${VNG_GEO_CACHE_TTL_HOURS}:168 # ~1 week
+  # The monitor's community Space: where readers find more information and get involved.
+  # The dashboard shows who LEADS it. Empty = the dashboard shows no such card.
+  community_space_nameid: ${VNG_COMMUNITY_SPACE_NAMEID}:innovatiemonitor
   # Which Alkemio Classification drives which dashboard panel (feature 020). Matched on
   # the classification's displayLabel, case- and whitespace-insensitively. The VALUES
   # inside each classification come from Alkemio and are NEVER restated here — adding a
@@ -111,6 +114,19 @@ vng:
     # Technology Readiness Level. Its values are authored in level order (TRL 1 → 9),
     # so it is read exactly like `phase`: the highest selected level wins.
     trl: "${VNG_CLASSIFICATION_TRL}:TRL"
+  # "Register an initiative" (Beheer → Groei-initiatieven): a Monitor Manager creates a new
+  # Space on Alkemio from the admin area, with their OWN sign-in.
+  registration:
+    # nameID of the ORGANISATION whose account hosts the new Space. Empty = the account
+    # that hosts the Spaces already in the monitor (the first one the manager can read),
+    # i.e. the same host as the other initiatives.
+    host_organization_nameid: "${VNG_REGISTRATION_HOST_ORGANIZATION}:"
+    # nameID of the INNOVATION PACK that holds the classification templates. Empty = the
+    # packs of the host account. A template is matched to a classification by its name.
+    classification_pack_nameid: "${VNG_REGISTRATION_CLASSIFICATION_PACK}:"
+    # The classifications every new initiative gets, by displayLabel, comma-separated.
+    # Empty = the four designated just above (NDS, VNG 2030, phase, TRL).
+    classifications: "${VNG_REGISTRATION_CLASSIFICATIONS}:"
 
 # GovTech Netherlands frontend (feature 017-govtech-frontend). A separate dashboard
 # profile with its OWN GOVTECH_* env vars (independent of VNG). The Alkemio/OIDC/

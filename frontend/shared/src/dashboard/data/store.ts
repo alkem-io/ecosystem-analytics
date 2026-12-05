@@ -17,6 +17,7 @@ import type {
   ActivityItem,
   DashboardCountsBundle,
   ExtendedOrganizationProfile,
+  CommunityLeadsResponse,
   GemeenteLocationsResponse,
   LoadError,
   LoadEvent,
@@ -69,6 +70,7 @@ export interface LoadedExtras {
   activity?: ActivityItem;
   organizations?: Record<string, ExtendedOrganizationProfile>;
   'gemeente-locations'?: GemeenteLocationsResponse;
+  'community-leads'?: CommunityLeadsResponse;
 }
 
 export interface LoadedData {
@@ -109,8 +111,11 @@ function spacesPart(loadKey: string): string {
 export function carriedExtras(prev: LoadedData | null, nextKey: string): LoadedExtras {
   if (!prev) return {};
   if (spacesPart(prev.loadKey) === spacesPart(nextKey)) return { ...prev.extras };
-  const locations = prev.extras['gemeente-locations'];
-  return locations ? { 'gemeente-locations': locations } : {};
+  // Neither the gemeente locations nor the community Space's leads depend on the selection.
+  const kept: LoadedExtras = {};
+  if (prev.extras['gemeente-locations']) kept['gemeente-locations'] = prev.extras['gemeente-locations'];
+  if (prev.extras['community-leads']) kept['community-leads'] = prev.extras['community-leads'];
+  return kept;
 }
 
 function finalise(plan: LoadPlan): LoadPlan {

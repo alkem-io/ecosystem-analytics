@@ -3,6 +3,7 @@ import { authMiddleware, invalidateAndReject } from '../auth/middleware.js';
 import { resolveUser } from '../auth/resolve-user.js';
 import { fetchGemeentedelersInitiatives } from '../services/gd-initiatives-service.js';
 import { getGemeenteLocations } from '../services/gemeente-geo-service.js';
+import { getCommunityLeads } from '../services/community-leads-service.js';
 import type { GemeenteLocationsResponse, VngDashboardResponse } from '../types/api.js';
 import { generateGraphBundle } from '../services/graph-service.js';
 import { loadVngRegistry } from '../services/vng-registry.js';
@@ -131,6 +132,20 @@ dashboardRouter.get('/initiatives', async (req: Request, res: Response) => {
     if (isAlkemioAuthError(err)) return invalidateAndReject(req, res);
     logger.error(`GD initiatives list failed: ${(err as Error).message}`, { context: 'Dashboard' });
     res.status(502).json({ error: 'GD_LIST_FAILED', message: 'Failed to list GD initiatives' });
+  }
+});
+
+// GET /api/:app/community-leads — the app's community Space and who leads it, read with
+// the caller's own token. Not cached: one small query, and leads change without notice.
+dashboardRouter.get('/community-leads', async (req: Request, res: Response) => {
+  try {
+    const profile = resolveProfile(req, res);
+    if (!profile) return;
+    res.json(await getCommunityLeads(req.auth!, profile.communitySpaceNameId));
+  } catch (err) {
+    if (isAlkemioAuthError(err)) return invalidateAndReject(req, res);
+    logger.error(`Community leads failed: ${(err as Error).message}`, { context: 'Dashboard' });
+    res.status(502).json({ error: 'COMMUNITY_LEADS_FAILED', message: 'Failed to load the community leads' });
   }
 });
 

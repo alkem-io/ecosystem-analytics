@@ -62,6 +62,7 @@ const tab = (page, name) => page.getByRole('tab', { name, exact: true });
 test('a tour of every tab issues zero data requests (SC-001)', async ({ page }) => {
   const mock = await boot(page);
   const before = mock.calls.length;
+  await page.getByTestId('nav-experimental-toggle').click(); // Graph and Ecosystem sit under "Experimenteel"
   for (const name of [...TABS, TABS[0]]) {
     await tab(page, name).click();
     await expect(tab(page, name)).toHaveAttribute('aria-selected', 'true');

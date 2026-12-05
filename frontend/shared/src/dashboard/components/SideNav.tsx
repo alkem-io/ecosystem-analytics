@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Building2,
+  ChevronDown,
   Filter,
+  FlaskConical,
   Landmark,
   LayoutDashboard,
   Lightbulb,
@@ -44,6 +46,12 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   graph: Share2,
 };
 
+/**
+ * Views still being tried out. In the sidebar they sit in a collapsed "Experimenteel"
+ * section just above Beheer; in the phone's "Meer" sheet under a heading of that name.
+ */
+export const EXPERIMENTAL_TABS: readonly string[] = ['ecosystem', 'graph'];
+
 function useCanManage() {
   const { flags } = useAppConfig();
   const level = useAccessLevel();
@@ -63,53 +71,110 @@ export function SideNav<T extends string>({
   admin?: boolean;
 }) {
   const { t } = useTranslation();
-  const { Logo } = useAppConfig();
+  const { Logo, storagePrefix } = useAppConfig();
   const canManage = useCanManage();
+  const main = tabs.filter((tab) => !EXPERIMENTAL_TABS.includes(tab));
+  const experimental = tabs.filter((tab) => EXPERIMENTAL_TABS.includes(tab));
+  // Collapsed until asked for; remembered per browser. Whatever was remembered, the
+  // section is open while one of its views is the current one — the current view must
+  // never be hidden.
+  const openKey = `${storagePrefix}:nav-experimental-open`;
+  const [wantOpen, setWantOpen] = useState(() => {
+    try {
+      return window.localStorage.getItem(openKey) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const holdsActive = active != null && EXPERIMENTAL_TABS.includes(active);
+  const experimentalOpen = wantOpen || holdsActive;
+  const toggleExperimental = () => {
+    const next = !experimentalOpen;
+    setWantOpen(next);
+    try {
+      window.localStorage.setItem(openKey, next ? '1' : '0');
+    } catch {
+      /* not remembered, still works */
+    }
+  };
+  const tabButton = (tab: T) => {
+    const Icon = NAV_ICONS[tab] ?? List;
+    const on = active === tab;
+    return (
+      <button
+        key={tab}
+        type="button"
+        role="tab"
+        aria-selected={on}
+        onClick={() => onSelect(tab)}
+        className={cn(
+          'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-[17.5px] font-medium transition-colors',
+          'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+          on
+            ? 'bg-primary text-primary-foreground'
+            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+        )}
+      >
+        <Icon
+          className={cn('h-[22px] w-[22px] shrink-0', on ? 'text-[#8fd3f2]' : 'opacity-80')}
+          aria-hidden
+        />
+        {t(`tabs.${tab}`)}
+      </button>
+    );
+  };
   return (
     <aside
-      className="flex h-full w-[232px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card px-3 pt-[max(1.1rem,var(--safe-top))] pb-3"
+      className="flex h-full w-[280px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card px-3 pt-[max(1.1rem,var(--safe-top))] pb-3"
       data-testid="side-nav"
     >
       <div className="flex flex-col items-start gap-3 px-2">
         <Logo className="h-7 w-auto" />
-        <span className="text-[0.95rem] font-semibold leading-snug text-foreground">
+        <span className="text-[1.19rem] font-semibold leading-snug text-foreground">
           {t('app.title')}
         </span>
       </div>
+      {/* One tablist for every view, so a view is addressed the same wherever it sits. It
+          fills the column: the experimental section is pushed to its foot, above Beheer. */}
       <nav
-        className="flex flex-col gap-0.5"
+        className="flex flex-1 flex-col gap-0.5"
         role="tablist"
         aria-orientation="vertical"
         aria-label={t('tabs.label')}
       >
-        {tabs.map((tab) => {
-          const Icon = NAV_ICONS[tab] ?? List;
-          const on = active === tab;
-          return (
+        {main.map(tabButton)}
+        <div className="min-h-5 flex-1" />
+        {experimental.length > 0 && (
+          <>
             <button
-              key={tab}
               type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => onSelect(tab)}
+              onClick={toggleExperimental}
+              aria-expanded={experimentalOpen}
+              aria-controls="nav-experimental"
+              // Open because the current view lives here: it cannot be closed from under it.
+              disabled={holdsActive}
+              data-testid="nav-experimental-toggle"
               className={cn(
-                'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors',
-                'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                on
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[15px] font-semibold tracking-wide uppercase transition-colors',
+                'text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                !holdsActive && 'hover:bg-muted hover:text-foreground',
               )}
             >
-              <Icon
-                className={cn('h-[18px] w-[18px] shrink-0', on ? 'text-[#8fd3f2]' : 'opacity-80')}
+              <FlaskConical className="h-[22px] w-[22px] shrink-0 opacity-80" aria-hidden />
+              <span className="flex-1">{t('nav.experimental', { defaultValue: 'Experimenteel' })}</span>
+              <ChevronDown
+                className={cn('h-4 w-4 shrink-0 transition-transform', experimentalOpen && 'rotate-180', holdsActive && 'opacity-40')}
                 aria-hidden
               />
-              {t(`tabs.${tab}`)}
             </button>
-          );
-        })}
+            {experimentalOpen && (
+              <div id="nav-experimental" className="flex flex-col gap-0.5" data-testid="nav-experimental">
+                {experimental.map(tabButton)}
+              </div>
+            )}
+          </>
+        )}
       </nav>
-      <div className="flex-1" />
       {canManage && (
         <div className="flex flex-col gap-2">
           <hr className="mx-2 border-border" />
@@ -119,7 +184,7 @@ export function SideNav<T extends string>({
             aria-current={admin ? 'page' : undefined}
             data-testid="admin-entry"
             className={cn(
-              'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors',
+              'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-[17.5px] font-medium transition-colors',
               'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
               admin
                 ? 'bg-primary text-primary-foreground'
@@ -127,7 +192,7 @@ export function SideNav<T extends string>({
             )}
           >
             <SlidersHorizontal
-              className={cn('h-[18px] w-[18px] shrink-0', admin ? 'text-[#8fd3f2]' : 'opacity-80')}
+              className={cn('h-[22px] w-[22px] shrink-0', admin ? 'text-[#8fd3f2]' : 'opacity-80')}
               aria-hidden
             />
             {t('nav.manage', { defaultValue: 'Beheer' })}
@@ -147,7 +212,7 @@ export function PoweredBy({ className }: { className?: string }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        'flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground',
+        'flex items-center gap-2 rounded-md px-2 py-1 text-[15px] text-muted-foreground hover:text-foreground',
         className,
       )}
     >
@@ -266,9 +331,18 @@ export function BottomNav<T extends string>({
               </button>
             </div>
             <div className="flex flex-col px-2">
-              {rest.map((tab) => {
+              {rest.map((tab, index) => {
                 const Icon = NAV_ICONS[tab] ?? List;
+                const startsExperimental =
+                  EXPERIMENTAL_TABS.includes(tab) && !EXPERIMENTAL_TABS.includes(rest[index - 1] ?? '');
                 return (
+                  <Fragment key={tab}>
+                  {startsExperimental && (
+                    <span className="mt-1 flex items-center gap-2 border-t border-border px-3 pt-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      <FlaskConical className="h-4 w-4" aria-hidden />
+                      {t('nav.experimental', { defaultValue: 'Experimenteel' })}
+                    </span>
+                  )}
                   <button
                     key={tab}
                     type="button"
@@ -282,6 +356,7 @@ export function BottomNav<T extends string>({
                     <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />
                     {t(`tabs.${tab}`)}
                   </button>
+                  </Fragment>
                 );
               })}
               {canManage && (

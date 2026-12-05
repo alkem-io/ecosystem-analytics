@@ -84,6 +84,12 @@ export interface DashboardAppConfig {
    */
   geoCacheTtlHours: number;
   /**
+   * nameID of the dashboard's COMMUNITY Space — where its readers find more information
+   * and get involved. The dashboard shows who leads it. Empty = no community Space, and
+   * the dashboard shows no such card.
+   */
+  communitySpaceNameId: string;
+  /**
    * Which Alkemio Classification drives which dashboard panel (feature 020, FR-010).
    * Each value is a classification's `displayLabel`, matched case- and
    * whitespace-insensitively — it NAMES a vocabulary, it never restates one: the
@@ -98,6 +104,15 @@ export interface DashboardAppConfig {
     phase: string;
     /** Technology Readiness Level — an ordered vocabulary (TRL 1 → 9), read like `phase`. */
     trl: string;
+  };
+  /** "Register an initiative" in the admin area: where a new Space goes and what it gets. */
+  registration: {
+    /** The organisation whose account hosts new initiatives. Empty = the account of the Included Spaces. */
+    hostOrganizationNameId: string;
+    /** The innovation pack holding the classification templates. Empty = the host account's own packs. */
+    classificationPackNameId: string;
+    /** displayLabels a new initiative must carry. Empty = the designated `classifications` above. */
+    classifications: string[];
   };
 }
 
@@ -311,7 +326,13 @@ interface DashboardYamlBlock {
   gemeentedelers_space_nameid?: string;
   gd_cache_ttl_hours?: number;
   geo_cache_ttl_hours?: number;
+  community_space_nameid?: string;
   classifications?: { nds?: unknown; vng2030?: unknown; phase?: unknown; trl?: unknown };
+  registration?: {
+    host_organization_nameid?: unknown;
+    classification_pack_nameid?: unknown;
+    classifications?: unknown;
+  };
 }
 
 /**
@@ -334,6 +355,7 @@ function parseDashboardConfig(raw?: DashboardYamlBlock): DashboardAppConfig {
       : 'gemeentedelers',
     gdCacheTtlHours: Number(raw?.gd_cache_ttl_hours) || 168,
     geoCacheTtlHours: Number(raw?.geo_cache_ttl_hours) || 168,
+    communitySpaceNameId: raw?.community_space_nameid ? String(raw.community_space_nameid).trim() : '',
     // Designations are stored verbatim so the config stays readable; normalisation
     // happens at match time in transform/classifications.ts.
     classifications: {
@@ -341,6 +363,14 @@ function parseDashboardConfig(raw?: DashboardYamlBlock): DashboardAppConfig {
       vng2030: designation(raw?.classifications?.vng2030, 'VNG 2030 thema'),
       phase: designation(raw?.classifications?.phase, 'Fase'),
       trl: designation(raw?.classifications?.trl, 'TRL'),
+    },
+    registration: {
+      hostOrganizationNameId: String(raw?.registration?.host_organization_nameid ?? '').trim(),
+      classificationPackNameId: String(raw?.registration?.classification_pack_nameid ?? '').trim(),
+      classifications: String(raw?.registration?.classifications ?? '')
+        .split(',')
+        .map((l) => l.trim())
+        .filter(Boolean),
     },
   };
 }

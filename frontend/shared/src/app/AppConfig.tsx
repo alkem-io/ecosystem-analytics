@@ -64,6 +64,16 @@ export interface AppConfig {
    * so and links here for more information. Absent: no prototype line.
    */
   prototypeInfoUrl?: string;
+  /**
+   * The Space of the programme behind the dashboard (VNG: Kenniscentrum Innovatie). The
+   * main dashboard page offers a button to it. Absent: no button.
+   */
+  programmeSpace?: { name: string; url: string };
+  /**
+   * Show who leads the dashboard's community Space on the main dashboard page. The Space
+   * itself is the server's `community_space_nameid`. Absent/false: nothing is requested.
+   */
+  communityLeads?: boolean;
 }
 
 const AppConfigContext = createContext<AppConfig | null>(null);
