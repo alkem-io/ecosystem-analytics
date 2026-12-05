@@ -108,7 +108,7 @@ export function SideNav<T extends string>({
         aria-selected={on}
         onClick={() => onSelect(tab)}
         className={cn(
-          'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors',
+          'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-[17.5px] font-medium transition-colors',
           'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
           on
             ? 'bg-primary text-primary-foreground'
@@ -116,7 +116,7 @@ export function SideNav<T extends string>({
         )}
       >
         <Icon
-          className={cn('h-[18px] w-[18px] shrink-0', on ? 'text-[#8fd3f2]' : 'opacity-80')}
+          className={cn('h-[22px] w-[22px] shrink-0', on ? 'text-[#8fd3f2]' : 'opacity-80')}
           aria-hidden
         />
         {t(`tabs.${tab}`)}
@@ -125,12 +125,12 @@ export function SideNav<T extends string>({
   };
   return (
     <aside
-      className="flex h-full w-[232px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card px-3 pt-[max(1.1rem,var(--safe-top))] pb-3"
+      className="flex h-full w-[280px] shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card px-3 pt-[max(1.1rem,var(--safe-top))] pb-3"
       data-testid="side-nav"
     >
       <div className="flex flex-col items-start gap-3 px-2">
         <Logo className="h-7 w-auto" />
-        <span className="text-[0.95rem] font-semibold leading-snug text-foreground">
+        <span className="text-[1.19rem] font-semibold leading-snug text-foreground">
           {t('app.title')}
         </span>
       </div>
@@ -155,12 +155,12 @@ export function SideNav<T extends string>({
               disabled={holdsActive}
               data-testid="nav-experimental-toggle"
               className={cn(
-                'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-xs font-semibold tracking-wide uppercase transition-colors',
+                'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[15px] font-semibold tracking-wide uppercase transition-colors',
                 'text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                 !holdsActive && 'hover:bg-muted hover:text-foreground',
               )}
             >
-              <FlaskConical className="h-[18px] w-[18px] shrink-0 opacity-80" aria-hidden />
+              <FlaskConical className="h-[22px] w-[22px] shrink-0 opacity-80" aria-hidden />
               <span className="flex-1">{t('nav.experimental', { defaultValue: 'Experimenteel' })}</span>
               <ChevronDown
                 className={cn('h-4 w-4 shrink-0 transition-transform', experimentalOpen && 'rotate-180', holdsActive && 'opacity-40')}
@@ -184,7 +184,7 @@ export function SideNav<T extends string>({
             aria-current={admin ? 'page' : undefined}
             data-testid="admin-entry"
             className={cn(
-              'flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-sm font-medium transition-colors',
+              'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-[17.5px] font-medium transition-colors',
               'focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
               admin
                 ? 'bg-primary text-primary-foreground'
@@ -192,7 +192,7 @@ export function SideNav<T extends string>({
             )}
           >
             <SlidersHorizontal
-              className={cn('h-[18px] w-[18px] shrink-0', admin ? 'text-[#8fd3f2]' : 'opacity-80')}
+              className={cn('h-[22px] w-[22px] shrink-0', admin ? 'text-[#8fd3f2]' : 'opacity-80')}
               aria-hidden
             />
             {t('nav.manage', { defaultValue: 'Beheer' })}
@@ -212,7 +212,7 @@ export function PoweredBy({ className }: { className?: string }) {
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        'flex items-center gap-2 rounded-md px-2 py-1 text-xs text-muted-foreground hover:text-foreground',
+        'flex items-center gap-2 rounded-md px-2 py-1 text-[15px] text-muted-foreground hover:text-foreground',
         className,
       )}
     >

@@ -6,6 +6,9 @@ import type {
   IncludedSpaceProblem,
   IncludedSpacesView,
   InitiativeClassificationsView,
+  RegistrationInput,
+  RegistrationPreflight,
+  RegistrationResult,
   SpaceCandidate,
 } from '@server/types/admin.js';
 import { redirectToLogin } from '../services/auth.js';
@@ -85,6 +88,10 @@ export const adminApi = {
       { changes },
     ),
   gdSource: () => get<GdSourceSummaryView>('/gd-source'),
+  /** "Register an initiative": the checks first, then the creation on Alkemio. */
+  registration: () => get<RegistrationPreflight>('/registration'),
+  register: (body: RegistrationInput) =>
+    request<RegistrationResult>(`${BASE}/registration`, { method: 'POST', body: JSON.stringify(body) }),
 };
 
 export type { IncludedSpaceProblem };

@@ -105,6 +105,15 @@ export interface DashboardAppConfig {
     /** Technology Readiness Level — an ordered vocabulary (TRL 1 → 9), read like `phase`. */
     trl: string;
   };
+  /** "Register an initiative" in the admin area: where a new Space goes and what it gets. */
+  registration: {
+    /** The organisation whose account hosts new initiatives. Empty = the account of the Included Spaces. */
+    hostOrganizationNameId: string;
+    /** The innovation pack holding the classification templates. Empty = the host account's own packs. */
+    classificationPackNameId: string;
+    /** displayLabels a new initiative must carry. Empty = the designated `classifications` above. */
+    classifications: string[];
+  };
 }
 
 /** Back-compat alias — `VngConfig` was the original (016) name for a dashboard profile. */
@@ -319,6 +328,11 @@ interface DashboardYamlBlock {
   geo_cache_ttl_hours?: number;
   community_space_nameid?: string;
   classifications?: { nds?: unknown; vng2030?: unknown; phase?: unknown; trl?: unknown };
+  registration?: {
+    host_organization_nameid?: unknown;
+    classification_pack_nameid?: unknown;
+    classifications?: unknown;
+  };
 }
 
 /**
@@ -349,6 +363,14 @@ function parseDashboardConfig(raw?: DashboardYamlBlock): DashboardAppConfig {
       vng2030: designation(raw?.classifications?.vng2030, 'VNG 2030 thema'),
       phase: designation(raw?.classifications?.phase, 'Fase'),
       trl: designation(raw?.classifications?.trl, 'TRL'),
+    },
+    registration: {
+      hostOrganizationNameId: String(raw?.registration?.host_organization_nameid ?? '').trim(),
+      classificationPackNameId: String(raw?.registration?.classification_pack_nameid ?? '').trim(),
+      classifications: String(raw?.registration?.classifications ?? '')
+        .split(',')
+        .map((l) => l.trim())
+        .filter(Boolean),
     },
   };
 }

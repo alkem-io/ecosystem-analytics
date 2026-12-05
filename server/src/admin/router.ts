@@ -33,6 +33,7 @@ import {
 } from './classifications-service.js';
 import { buildGdSourceSummary } from './gd-source-service.js';
 import { accessView, saveAccessSettings } from './access-settings-service.js';
+import { registerInitiative, registrationPreflight } from './registration-service.js';
 
 /**
  * `/api/vng/admin/*` — the monitor's administration API (feature 027,
@@ -214,6 +215,23 @@ adminRouter.put(
     if (!result.ok) return conflict();
     // Not `result.revision`: resolving may find a rename, which moves the revision on.
     res.json(await includedSpacesView(req.auth!));
+  }),
+);
+
+// "Register an initiative": may this manager create a Space on the host account right now?
+adminRouter.get(
+  '/registration',
+  handle('registration', async (req, res) => {
+    res.json(await registrationPreflight(req.auth!));
+  }),
+);
+
+// … and do it: create the Space on Alkemio, classify it, set it inactive, add it here.
+adminRouter.post(
+  '/registration',
+  freshManage,
+  handle('registration', async (req, res) => {
+    res.status(201).json(await registerInitiative(req.auth!, await actorOf(req), req.body));
   }),
 );
 
