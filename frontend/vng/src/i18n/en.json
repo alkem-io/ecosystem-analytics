@@ -264,7 +264,12 @@
       "mapFailed": "The map could not be loaded. Refresh the page to try again.",
       "programmeSpace": "Go to {{name}}",
       "leadsTitle": "Leads of {{name}}",
-      "leadsSpace": "Go to the Space"
+      "leadsSpace": "Go to the Space",
+      "kpiReach": "Municipalities taking part",
+      "kpiOf": "of {{total}}",
+      "kpiReachDetail": "{{pct}}% of Dutch municipalities take part in at least one initiative",
+      "kpiInhabitants": "Inhabitants of participating municipalities",
+      "kpiInhabitantsDetail": "{{taking}} of {{all}} million inhabitants"
     }
   },
   "categories": {

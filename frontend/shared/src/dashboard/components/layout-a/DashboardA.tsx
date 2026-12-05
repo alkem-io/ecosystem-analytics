@@ -75,6 +75,19 @@ export function DashboardA({
   const ndsOrder = useMemo(() => vocab(ndsDim), [ndsDim]);
   const vngOrder = useMemo(() => vocab(vngDim), [vngDim]);
   const gdIncluded = data?.gdIncluded ?? false;
+  // Reach: how much of the country takes part, in gemeenten and in the people living
+  // there. Both read the population series the scatter below already uses, so the three
+  // agree; a gemeente of unknown population is in neither figure.
+  const reach = useMemo(() => {
+    const series = data?.cityPopulation;
+    if (!series) return null;
+    const sum = (points: { population: number }[]) => points.reduce((n, p) => n + p.population, 0);
+    const taking = series.participating.length;
+    const all = taking + series.nonParticipating.length;
+    const popTaking = sum(series.participating);
+    return all ? { taking, all, popTaking, popAll: popTaking + sum(series.nonParticipating) } : null;
+  }, [data]);
+  const million = (n: number) => (n / 1_000_000).toLocaleString('nl-NL', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   const openInitiative = (spaceId: string) =>
     window.dispatchEvent(new CustomEvent(`${eventPrefix}:openSpace`, { detail: { spaceId } }));
@@ -167,14 +180,27 @@ export function DashboardA({
         </div>
         {header}
 
-        {/* One tile for now — the other figures return once the relevant ones are chosen. */}
+        {/* Reach, in gemeenten and in inhabitants, then who leads the community. */}
         <div className="mb-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
-          <Kpi
-            label={t('dashboard.a.kpiUncategorised', { defaultValue: 'Zonder categorie' })}
-            value={String(data?.uncategorisedCount ?? 0)}
-            meter={[[pct(data?.uncategorisedCount ?? 0, total), '#a3b0be']]}
-            detail={t('dashboard.a.kpiUncategorisedDetail', { defaultValue: 'Geen NDS en geen VNG 2030' })}
-          />
+          {reach && (
+            <>
+              <Kpi
+                testId="kpi-reach"
+                label={t('dashboard.a.kpiReach', { defaultValue: 'Gemeenten die meedoen' })}
+                value={String(reach.taking)}
+                small={t('dashboard.a.kpiOf', { defaultValue: 'van {{total}}', total: reach.all })}
+                meter={[[pct(reach.taking, reach.all), '#3b64a8']]}
+                detail={t('dashboard.a.kpiReachDetail', { defaultValue: '{{pct}}% van de Nederlandse gemeenten doet mee aan minstens één initiatief', pct: pct(reach.taking, reach.all) })}
+              />
+              <Kpi
+                testId="kpi-inhabitants"
+                label={t('dashboard.a.kpiInhabitants', { defaultValue: 'Inwoners in deelnemende gemeenten' })}
+                value={`${pct(reach.popTaking, reach.popAll)}%`}
+                meter={[[pct(reach.popTaking, reach.popAll), '#3b64a8']]}
+                detail={t('dashboard.a.kpiInhabitantsDetail', { defaultValue: '{{taking}} van {{all}} miljoen inwoners', taking: million(reach.popTaking), all: million(reach.popAll) })}
+              />
+            </>
+          )}
           {community.value?.space && community.value.leads.length > 0 && (
             <CommunityLeads space={community.value.space} leads={community.value.leads} />
           )}
@@ -331,7 +357,7 @@ function CommunityLeads({ space, leads }: { space: NonNullable<CommunityLeadsRes
   const { t } = useTranslation();
   return (
     <div
-      className="col-span-2 flex min-w-0 flex-col gap-2 rounded-[10px] border border-border bg-card px-[18px] pt-[15px] pb-3.5 lg:col-span-3"
+      className="col-span-2 flex min-w-0 flex-col gap-2 rounded-[10px] border border-border bg-card px-[18px] pt-[15px] pb-3.5 lg:col-span-2"
       data-testid="community-leads"
     >
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -391,15 +417,17 @@ function Kpi({
   small,
   meter,
   detail,
+  testId,
 }: {
   label: string;
   value: string;
   small?: string;
   meter: [number, string][];
   detail: string;
+  testId?: string;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-[10px] border border-border bg-card px-[18px] pt-[15px] pb-3.5">
+    <div data-testid={testId} className="flex min-w-0 flex-col gap-0.5 rounded-[10px] border border-border bg-card px-[18px] pt-[15px] pb-3.5">
       <span className="text-[13px] font-medium text-muted-foreground">{label}</span>
       <span className="whitespace-nowrap text-[26px] font-semibold leading-tight tracking-[-0.025em] text-foreground lg:text-[30px]">
         {value}

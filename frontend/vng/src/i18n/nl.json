@@ -264,7 +264,12 @@
       "mapFailed": "De kaart kon niet worden geladen. Ververs de pagina om het opnieuw te proberen.",
       "programmeSpace": "Naar {{name}}",
       "leadsTitle": "Trekkers van {{name}}",
-      "leadsSpace": "Naar de Space"
+      "leadsSpace": "Naar de Space",
+      "kpiReach": "Gemeenten die meedoen",
+      "kpiOf": "van {{total}}",
+      "kpiReachDetail": "{{pct}}% van de Nederlandse gemeenten doet mee aan minstens één initiatief",
+      "kpiInhabitants": "Inwoners in deelnemende gemeenten",
+      "kpiInhabitantsDetail": "{{taking}} van {{all}} miljoen inwoners"
     }
   },
   "categories": {
