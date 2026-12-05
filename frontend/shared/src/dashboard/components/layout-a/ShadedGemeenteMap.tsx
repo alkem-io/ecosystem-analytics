@@ -163,6 +163,7 @@ export function ShadedGemeenteMap({
   province = null,
   highlight = null,
   emphasis = null,
+  emphasisColor = EMPHASIS_COLOR,
   className,
   ariaLabel,
   onView,
@@ -179,6 +180,8 @@ export function ShadedGemeenteMap({
    * gemeente when the whole country is on screen.
    */
   emphasis?: ReadonlySet<string> | null;
+  /** The mark's colour, for when the fills themselves use the default one's hue. */
+  emphasisColor?: string;
   className?: string;
   ariaLabel: string;
   /** Called with the gemeenten whose centre is on screen, whenever the view settles. */
@@ -415,6 +418,13 @@ export function ShadedGemeenteMap({
     for (const id of ['gem-emph-casing', 'gem-emph', 'gem-emph-dot']) map.setFilter(id, f);
   }, [ready, emphasisKey]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!ready || !map) return;
+    map.setPaintProperty('gem-emph', 'line-color', emphasisColor);
+    map.setPaintProperty('gem-emph-dot', 'circle-color', emphasisColor);
+  }, [ready, emphasisColor]);
+
   // Keep the canvas sized to the card.
   useEffect(() => {
     const box = boxRef.current;
@@ -435,6 +445,7 @@ export function ShadedGemeenteMap({
         province={province}
         highlight={highlight}
         emphasis={emphasis}
+        emphasisColor={emphasisColor}
         onView={onView}
       />
     );

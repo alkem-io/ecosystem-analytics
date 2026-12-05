@@ -84,6 +84,12 @@ export interface DashboardAppConfig {
    */
   geoCacheTtlHours: number;
   /**
+   * nameID of the dashboard's COMMUNITY Space — where its readers find more information
+   * and get involved. The dashboard shows who leads it. Empty = no community Space, and
+   * the dashboard shows no such card.
+   */
+  communitySpaceNameId: string;
+  /**
    * Which Alkemio Classification drives which dashboard panel (feature 020, FR-010).
    * Each value is a classification's `displayLabel`, matched case- and
    * whitespace-insensitively — it NAMES a vocabulary, it never restates one: the
@@ -311,6 +317,7 @@ interface DashboardYamlBlock {
   gemeentedelers_space_nameid?: string;
   gd_cache_ttl_hours?: number;
   geo_cache_ttl_hours?: number;
+  community_space_nameid?: string;
   classifications?: { nds?: unknown; vng2030?: unknown; phase?: unknown; trl?: unknown };
 }
 
@@ -334,6 +341,7 @@ function parseDashboardConfig(raw?: DashboardYamlBlock): DashboardAppConfig {
       : 'gemeentedelers',
     gdCacheTtlHours: Number(raw?.gd_cache_ttl_hours) || 168,
     geoCacheTtlHours: Number(raw?.geo_cache_ttl_hours) || 168,
+    communitySpaceNameId: raw?.community_space_nameid ? String(raw.community_space_nameid).trim() : '',
     // Designations are stored verbatim so the config stays readable; normalisation
     // happens at match time in transform/classifications.ts.
     classifications: {

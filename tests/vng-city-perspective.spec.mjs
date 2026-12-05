@@ -100,23 +100,21 @@ async function expectNoRawKeys(page, label) {
   expect(raw, `raw i18n keys visible on ${label}`).toEqual([]);
 }
 
-test('tab order: initiative pair, then city pair, optional tabs, Graph last', async ({ page }) => {
+test('sidebar order: overviews, information pages, data tables — Ecosystem and Graph under "Experimenteel"', async ({ page }) => {
   await boot(page);
-  // Dashboard leads and Graph stays last; between them sit the initiative pair, the city
-  // pair, and whichever optional tabs this dashboard opts into via AppConfig — the Usage
-  // Explorer (feature 019), the Funnel (feature 022) and the Ecosystem map (feature 024)
-  // are all on for VNG.
-  expect(await page.getByRole('tab').allTextContents()).toEqual([
-    'Dashboard',
-    'Initiatief informatie',
-    'Initiatieven',
-    'Gemeente informatie',
-    'Gemeenten',
-    'Gebruiksverkenner',
-    'Funnel',
-    'Ecosysteem',
-    'Graph',
-  ]);
+  // The overviews lead (Dashboard, Funnel, Usage Explorer), then the two information
+  // pages, then the two data tables. Ecosystem and Graph are not listed until the
+  // collapsed "Experimenteel" section is opened.
+  const main = ['Dashboard', 'Funnel', 'Gebruiksverkenner', 'Initiatief informatie', 'Gemeente informatie', 'Initiatieven', 'Gemeenten'];
+  expect(await page.getByRole('tab').allTextContents()).toEqual(main);
+  const toggle = page.getByTestId('nav-experimental-toggle');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.click();
+  expect(await page.getByRole('tab').allTextContents()).toEqual([...main, 'Ecosysteem', 'Graph']);
+  // The section cannot be closed from under the view that is showing.
+  await page.getByRole('tab', { name: 'Graph', exact: true }).click();
+  await expect(toggle).toBeDisabled();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 });
 
 test('Cities table: one row per gemeente, sorted by participation, filterable', async ({ page }) => {
@@ -208,14 +206,16 @@ test('population chart: both series plotted, app-locale numbers in the tooltip',
 
 test('English locale translates every new string', async ({ page }) => {
   await boot(page, 'en');
+  await expect(page.getByTestId('nav-experimental-toggle')).toHaveText('Experimental');
+  await page.getByTestId('nav-experimental-toggle').click();
   expect(await page.getByRole('tab').allTextContents()).toEqual([
     'Dashboard',
-    'Initiative information',
-    'Initiatives',
-    'City information',
-    'Cities',
-    'Usage explorer',
     'Funnel',
+    'Usage explorer',
+    'Initiative information',
+    'City information',
+    'Initiatives',
+    'Cities',
     'Ecosystem',
     'Graph',
   ]);

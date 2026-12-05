@@ -46,6 +46,7 @@ function extras() {
       ),
       missing: [],
     })),
+    communityLeads: vi.fn<ExtraTransport['communityLeads']>(async () => ({ space: null, leads: [] })),
     gemeenteLocations: vi.fn<ExtraTransport['gemeenteLocations']>(
       async () => ({ locations: [], partial: false }) as never,
     ),

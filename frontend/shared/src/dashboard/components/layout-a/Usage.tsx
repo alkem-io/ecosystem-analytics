@@ -1,19 +1,29 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, RotateCcw, X } from 'lucide-react';
+import { ArrowUpRight, RotateCcw, Search, X } from 'lucide-react';
 import { cn, proxyImageUrl, useAppConfig, useIsCompact } from '@ea/shared';
-import { useCityRows, useCoreLoadState, useGraphDataset } from '../../data/derive/index.js';
+import { useCityRows, useCoreLoadState, useCounts, useGraphDataset } from '../../data/derive/index.js';
+import { categoryScale, NONE_COLOR, OTHER_COLOR, OTHER_KEY } from '../../utils/funnel-colors.js';
+import { shortCat } from './charts.js';
 import { useSelectionContext } from '../../hooks/SelectionContext.js';
 import type { CityRow } from '../../utils/cities.js';
 import { Card, TipProvider } from './primitives.js';
-import { BinLegend, binColor, useCodeOf } from './GemeenteMap.js';
+import { BinLegend, binColor, useCodeOf, ZERO } from './GemeenteMap.js';
 import { EMPHASIS_COLOR, ShadedGemeenteMap } from './ShadedGemeenteMap.js';
 import { GemeenteMark, InitiativeMark } from './InitiativeA.js';
+import { TermCloud, tally } from './Cities.js';
 
 const GROEI = 'var(--series-groei)';
 const GD = 'var(--series-gd)';
 const plain = (n: string) => n.replace(/^gemeente\s+/i, '');
 type Show = 'all' | 'groei' | 'gd';
+/** What the map's fill shows: how many initiatives, or one classification. */
+type ColorBy = 'count' | 'nds' | 'vng2030';
+/** A gemeente whose most frequent category is shared by two or more: no single colour is true. */
+const MIXED_COLOR = '#3d4a5c';
+/** The mark for a picked initiative when the fills are categorical (orange is a category). */
+const EMPHASIS_ON_CATEGORIES = '#111827';
+const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 const PROVINCES: [string, string][] = [
   ['groningen', 'Groningen'],
@@ -49,6 +59,10 @@ export function UsageA() {
   const [show, setShow] = useState<Show>('all');
   const [province, setProvince] = useState('');
   const [focus, setFocus] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [colorBy, setColorBy] = useState<ColorBy>('count');
+  /** One category value singled out from the legend: the map then counts only that one. */
+  const [only, setOnly] = useState<string | null>(null);
   // The initiative picked in the list: its gemeenten are marked on the map. The page stays.
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [inView, setInView] = useState<Set<string>>(new Set());
@@ -85,6 +99,82 @@ export function UsageA() {
 
   const focused = focus ? byCode.get(focus) : undefined;
 
+  // ── Colouring by a classification ────────────────────────────────────────────────
+  // A gemeente takes part in several initiatives and an initiative can carry several
+  // values, but a map area holds ONE colour. So there are two readings, and both are
+  // offered: the overview colours each gemeente by its MOST FREQUENT value (a tie is
+  // shown as "mixed", never decided arbitrarily), and singling one value out from the
+  // legend switches to the count scale for that value alone — the exact reading.
+  // Colours follow the value in authored vocabulary order, as in the Funnel.
+  const { data: counts } = useCounts();
+  const vocabulary = useMemo(() => {
+    if (colorBy === 'count') return [];
+    const dim = counts?.dimensions.find((d) => d.key === colorBy);
+    const authored = (dim?.categories ?? []).flatMap((c) => (c.key !== 'uncategorised' && c.label ? [c.label] : []));
+    const known = new Set(authored);
+    const extra = new Set<string>();
+    for (const c of cities) for (const i of c.initiatives) for (const v of i[colorBy]) if (!known.has(v)) extra.add(v);
+    return [...authored, ...[...extra].sort((a, b) => a.localeCompare(b, 'nl'))];
+  }, [colorBy, counts, cities]);
+  const scale = useMemo(() => categoryScale(vocabulary), [vocabulary]);
+  // MapLibre paints with real colours, not CSS variables.
+  const real = useMemo(() => {
+    const css = typeof window === 'undefined' ? null : getComputedStyle(document.documentElement);
+    const cache = new Map<string, string>();
+    return (color: string) => {
+      const name = /^var\((--[\w-]+)\)$/.exec(color)?.[1];
+      if (!name) return color;
+      if (!cache.has(name)) cache.set(name, css?.getPropertyValue(name).trim() || '#8c8c87');
+      return cache.get(name)!;
+    };
+  }, []);
+  /** A gemeente's values under the current colouring, most frequent first. */
+  const valuesOf = (c: CityRow | undefined): [string, number][] => {
+    if (!c || colorBy === 'count') return [];
+    const m = new Map<string, number>();
+    for (const i of c.initiatives) if (keep(i.kind)) for (const v of new Set(i[colorBy])) m.set(v, (m.get(v) ?? 0) + 1);
+    return [...m].sort((a, b) => b[1] - a[1] || vocabulary.indexOf(a[0]) - vocabulary.indexOf(b[0]));
+  };
+  const fillOf = (code: string): string => {
+    const c = byCode.get(code);
+    if (colorBy === 'count') return binColor(count(c));
+    const values = valuesOf(c);
+    if (only) return binColor(values.find(([v]) => v === only)?.[1]);
+    if (!count(c)) return ZERO;
+    if (!values.length) return real(NONE_COLOR);
+    if (values.length > 1 && values[1][1] === values[0][1]) return MIXED_COLOR;
+    return real(scale.colorOf(values[0][0]));
+  };
+  // The legend of the overview: the values that actually lead somewhere, then the rest.
+  const categoryLegend = useMemo(() => {
+    if (colorBy === 'count' || only) return [];
+    const lead = new Map<string, number>();
+    let mixed = 0;
+    let none = 0;
+    for (const c of byCode.values()) {
+      if (!count(c)) continue;
+      const values = valuesOf(c);
+      if (!values.length) none++;
+      else if (values.length > 1 && values[1][1] === values[0][1]) mixed++;
+      else lead.set(values[0][0], (lead.get(values[0][0]) ?? 0) + 1);
+    }
+    return [
+      ...vocabulary.filter((v) => scale.keyOf(v) !== OTHER_KEY).map((v) => ({ value: v as string | null, label: shortCat(v), full: v, color: real(scale.colorOf(v)), n: lead.get(v) ?? 0 })),
+      ...(vocabulary.some((v) => scale.keyOf(v) === OTHER_KEY)
+        ? [{ value: null, label: t('funnel.legendOther', { defaultValue: 'Overig' }), full: '', color: real(OTHER_COLOR), n: vocabulary.filter((v) => scale.keyOf(v) === OTHER_KEY).reduce((s, v) => s + (lead.get(v) ?? 0), 0) }]
+        : []),
+      { value: null, label: t('usageExplorer.a.mixed', { defaultValue: 'Gemengd' }), full: t('usageExplorer.a.mixedHint', { defaultValue: 'Twee of meer waarden komen even vaak voor' }), color: MIXED_COLOR, n: mixed },
+      { value: null, label: t('dashboard.uncategorised', { defaultValue: 'Geen classificatie' }), full: '', color: real(NONE_COLOR), n: none },
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [colorBy, only, byCode, vocabulary, scale, show]);
+  const emph = colorBy !== 'count' && !only ? EMPHASIS_ON_CATEGORIES : EMPHASIS_COLOR;
+  const colorLabel = colorBy === 'nds' ? t('dashboard.a.ndsPriority', { defaultValue: 'NDS-prioriteit' }) : t('citiesTab.colVng2030', { defaultValue: 'VNG 2030' });
+
+  // The search narrows the lists, never the map.
+  const q = fold(query.trim());
+  const matches = (name: string) => !q || fold(name).includes(q);
+
   // The picked initiative and the gemeenten that use it — everywhere, not only on screen.
   // A pick the Alle / Groei / GemeenteDelers switch has filtered out counts as no pick.
   const picked = useMemo(() => {
@@ -104,9 +194,9 @@ export function UsageA() {
   const pickedInView = picked ? visible.filter((code) => picked.codes.has(code)).length : 0;
 
   const pickedBanner = picked && (
-    <div className="mb-3.5 rounded-lg border px-3 py-2.5" style={{ borderColor: EMPHASIS_COLOR, background: `color-mix(in srgb, ${EMPHASIS_COLOR} 8%, transparent)` }} data-testid="usage-picked">
+    <div className="mb-3.5 rounded-lg border px-3 py-2.5" style={{ borderColor: emph, background: `color-mix(in srgb, ${emph} 8%, transparent)` }} data-testid="usage-picked">
       <div className="flex items-start gap-2">
-        <i className="mt-[3px] block h-3.5 w-3.5 shrink-0 rounded-full border-2 border-white shadow-[0_0_0_1.5px_var(--tw-shadow-color)]" style={{ background: EMPHASIS_COLOR, ['--tw-shadow-color' as string]: EMPHASIS_COLOR }} aria-hidden />
+        <i className="mt-[3px] block h-3.5 w-3.5 shrink-0 rounded-full border-2 border-white shadow-[0_0_0_1.5px_var(--tw-shadow-color)]" style={{ background: emph, ['--tw-shadow-color' as string]: emph }} aria-hidden />
         <span className="min-w-0 flex-1 text-[13px] leading-snug text-foreground">
           <b className="font-semibold">{picked.name}</b>
           <span className="block text-muted-foreground">
@@ -138,6 +228,9 @@ export function UsageA() {
     setShow('all');
     setFocus(null);
     setPickedId(null);
+    setQuery('');
+    setColorBy('count');
+    setOnly(null);
     setResetKey((k) => k + 1);
   };
 
@@ -151,6 +244,22 @@ export function UsageA() {
     >
       {label}
     </button>
+  );
+
+  const shownRanking = ranking.filter((r) => matches(r.name));
+  const searchBox = (
+    <label className="relative mb-3 block">
+      <Search className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={t('usageExplorer.a.search', { defaultValue: 'Zoek een initiatief' })}
+        aria-label={t('usageExplorer.a.search', { defaultValue: 'Zoek een initiatief' })}
+        data-testid="usage-search"
+        className={cn('h-9 w-full rounded-md border border-border bg-card pr-2.5 pl-8 text-[13.5px] text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary', compact && 'h-11 text-base')}
+      />
+    </label>
   );
 
   const list = focused ? (
@@ -170,16 +279,26 @@ export function UsageA() {
         </button>
       </div>
       {pickedBanner}
+      {searchBox}
       <button type="button" onClick={() => openCity(focused.id)} className="mb-3 inline-flex h-9 items-center self-start rounded-lg border border-[#cbd5e1] bg-card px-3.5 text-sm font-medium hover:bg-muted">
         {t('usageExplorer.a.openProfile', { defaultValue: 'Gemeenteprofiel openen' })}
       </button>
+      {/* What this gemeente works on, by NDS priority: larger = more of its initiatives. */}
+      {focused.initiatives.some((i) => keep(i.kind)) && (
+        <div className="mb-3.5 rounded-lg bg-muted px-3.5 py-3" data-testid="usage-focus-nds">
+          <h4 className="mb-1.5 text-[11.5px] font-semibold tracking-[0.04em] text-muted-foreground uppercase">
+            {t('dashboard.a.ndsPriority', { defaultValue: 'NDS-prioriteit' })}
+          </h4>
+          <TermCloud terms={tally(focused.initiatives.filter((i) => keep(i.kind)).map((i) => i.nds))} max={14} grow={6} />
+        </div>
+      )}
       <div className="-mx-2 flex flex-col">
         {focused.initiatives.filter((i) => keep(i.kind)).length ? (
           focused.initiatives
-            .filter((i) => keep(i.kind))
+            .filter((i) => keep(i.kind) && matches(i.name))
             .sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name, 'nl') : a.kind === 'groei' ? -1 : 1))
             .map((i) => (
-              <Row key={i.id} name={i.name} sub={i.kind === 'groei' ? 'Groei' : 'GemeenteDelers'} node={nodes.get(i.id)} onClick={() => pick(i.id)} selected={picked?.id === i.id} />
+              <Row key={i.id} name={i.name} sub={i.kind === 'groei' ? 'Groei' : 'GemeenteDelers'} node={nodes.get(i.id)} onClick={() => pick(i.id)} selected={picked?.id === i.id} mark={emph} />
             ))
         ) : (
           <span className="px-2 text-sm text-muted-foreground">{t('usageExplorer.a.none', { defaultValue: 'Deze gemeente doet in de huidige selectie aan geen enkel initiatief mee.' })}</span>
@@ -195,9 +314,10 @@ export function UsageA() {
           {t('usageExplorer.a.pickHint', { defaultValue: 'Klik op een initiatief om de gemeenten die het gebruiken te markeren.' })}
         </p>
       </div>
+      {searchBox}
       {pickedBanner}
       <div className="-mx-2 flex flex-col">
-        {ranking.slice(0, 50).map((r) => (
+        {shownRanking.slice(0, 50).map((r) => (
           <Row
             key={r.id}
             name={r.name}
@@ -205,11 +325,15 @@ export function UsageA() {
             node={nodes.get(r.id)}
             onClick={() => pick(r.id)}
             selected={picked?.id === r.id}
+            mark={emph}
             bar={<span className="block h-3.5 w-14 shrink-0"><i className="block h-full rounded-r" style={{ width: `${(r.n / (ranking[0]?.n || 1)) * 100}%`, background: r.kind === 'groei' ? GROEI : GD }} /></span>}
           />
         ))}
         {!ranking.length && <span className="px-2 text-sm text-muted-foreground">{t('usageExplorer.a.empty', { defaultValue: 'In het zichtbare gebied zijn geen initiatieven in gebruik.' })}</span>}
-        {ranking.length > 50 && <p className="px-2 py-2 text-[12.5px] text-muted-foreground">+{ranking.length - 50} meer</p>}
+        {ranking.length > 0 && !shownRanking.length && (
+          <span className="px-2 text-sm text-muted-foreground">{t('usageExplorer.a.noMatch', { defaultValue: 'Geen initiatief met “{{query}}” in dit gebied.', query: query.trim() })}</span>
+        )}
+        {shownRanking.length > 50 && <p className="px-2 py-2 text-[12.5px] text-muted-foreground">+{shownRanking.length - 50} meer</p>}
       </div>
     </>
   );
@@ -232,6 +356,22 @@ export function UsageA() {
                 {segBtn('gd', t('dashboard.gemeenteDelers', { defaultValue: 'GemeenteDelers' }))}
               </div>
             )}
+            <label className={cn('flex items-center gap-2 text-[13px] text-muted-foreground', compact && 'flex-1')}>
+              {t('funnel.colorBy', { defaultValue: 'Kleur op' })}
+              <select
+                value={colorBy}
+                onChange={(e) => {
+                  setColorBy(e.target.value as ColorBy);
+                  setOnly(null);
+                }}
+                data-testid="usage-color-by"
+                className={cn('h-[34px] rounded-md border border-border bg-card px-2 text-[13px] text-foreground', compact && 'h-11 flex-1 text-[15px]')}
+              >
+                <option value="count">{t('usageExplorer.a.colorCount', { defaultValue: 'Aantal initiatieven' })}</option>
+                <option value="nds">{t('dashboard.a.ndsPriority', { defaultValue: 'NDS-prioriteit' })}</option>
+                <option value="vng2030">{t('citiesTab.colVng2030', { defaultValue: 'VNG 2030' })}</option>
+              </select>
+            </label>
             <label className={cn('flex items-center gap-2 text-[13px] text-muted-foreground', compact && 'flex-1')}>
               {t('usageExplorer.a.province', { defaultValue: 'Provincie' })}
               <select
@@ -263,10 +403,53 @@ export function UsageA() {
             title={t('usageExplorer.a.mapTitle', { defaultValue: 'Initiatieven per gemeente' })}
             footer={
               <>
-                <BinLegend title={t('dashboard.a.perGemeente', { defaultValue: 'Initiatieven per gemeente' })} />
+                {colorBy === 'count' ? (
+                  <BinLegend title={t('dashboard.a.perGemeente', { defaultValue: 'Initiatieven per gemeente' })} />
+                ) : only ? (
+                  <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="usage-only-legend">
+                    <button
+                      type="button"
+                      onClick={() => setOnly(null)}
+                      className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#cbd5e1] bg-card pr-1.5 pl-2.5 text-[12.5px] font-medium text-foreground hover:bg-muted"
+                      title={t('usageExplorer.a.onlyClear', { defaultValue: 'Terug naar alle waarden' })}
+                    >
+                      <i className="block h-2.5 w-2.5 rounded-full" style={{ background: real(scale.colorOf(only)) }} aria-hidden />
+                      {colorLabel}: {shortCat(only)}
+                      <X className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+                    </button>
+                    <BinLegend title={t('usageExplorer.a.onlyTitle', { defaultValue: 'Initiatieven met deze waarde per gemeente' })} />
+                  </span>
+                ) : (
+                  <span className="inline-flex min-w-0 flex-wrap items-center gap-x-1 gap-y-1" data-testid="usage-category-legend">
+                    <span className="mr-2">{t('usageExplorer.a.dominant', { defaultValue: 'Meest voorkomende {{what}} per gemeente', what: colorLabel })}</span>
+                    {categoryLegend.map((e) =>
+                      e.value ? (
+                        <button
+                          key={e.label}
+                          type="button"
+                          onClick={() => setOnly(e.value)}
+                          title={`${e.full} · ${t('usageExplorer.a.onlyHint', { defaultValue: 'klik om alleen deze waarde te tellen' })}`}
+                          className="inline-flex h-7 items-center gap-1.5 rounded-full px-2 text-[12.5px] text-foreground hover:bg-muted"
+                        >
+                          <i className="block h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ background: e.color }} aria-hidden />
+                          {e.label}
+                          <span className="text-muted-foreground tabular-nums">{e.n}</span>
+                        </button>
+                      ) : (
+                        e.n > 0 && (
+                          <span key={e.label} title={e.full || undefined} className="inline-flex h-7 items-center gap-1.5 px-2 text-[12.5px]">
+                            <i className="block h-2.5 w-2.5 shrink-0 rounded-[2px]" style={{ background: e.color }} aria-hidden />
+                            {e.label}
+                            <span className="tabular-nums">{e.n}</span>
+                          </span>
+                        )
+                      ),
+                    )}
+                  </span>
+                )}
                 {picked && (
                   <span className="inline-flex min-w-0 items-center gap-1.5" data-testid="usage-picked-legend">
-                    <i className="block h-3 w-3 shrink-0 rounded-full border-2 border-white" style={{ background: EMPHASIS_COLOR, boxShadow: `0 0 0 1.5px ${EMPHASIS_COLOR}` }} aria-hidden />
+                    <i className="block h-3 w-3 shrink-0 rounded-full border-2 border-white" style={{ background: emph, boxShadow: `0 0 0 1.5px ${emph}` }} aria-hidden />
                     <span className="truncate">{t('usageExplorer.a.pickedLegend', { defaultValue: 'Gebruikt {{name}}', name: picked.name })}</span>
                   </span>
                 )}
@@ -285,7 +468,8 @@ export function UsageA() {
                 province={province || null}
                 highlight={focus}
                 emphasis={picked?.codes ?? null}
-                fill={(code) => binColor(count(byCode.get(code)))}
+                fill={fillOf}
+                emphasisColor={emph}
                 tip={(code, name) => {
                   const c = byCode.get(code);
                   return {
@@ -297,6 +481,8 @@ export function UsageA() {
                       [t('dashboard.groei', { defaultValue: 'Groei' }), c?.groeiCount ?? 0],
                       ...(state.includeInitiatives ? ([[t('dashboard.gemeenteDelers', { defaultValue: 'GemeenteDelers' }), c?.gdCount ?? 0]] as [string, number][]) : []),
                       [t('dashboard.a.inhabitants', { defaultValue: 'Inwoners' }), c?.population?.toLocaleString('nl-NL') ?? '—'],
+                      // Under a classification colouring: what is behind the one colour.
+                      ...valuesOf(c).slice(0, 4).map(([v, n]) => [shortCat(v), n] as [string, number]),
                     ],
                   };
                 }}
@@ -314,7 +500,7 @@ export function UsageA() {
   );
 }
 
-function Row({ name, sub, node, onClick, bar, selected }: { name: string; sub: string; node: ReturnType<Map<string, import('@server/types/graph.js').GraphNode>['get']>; onClick?: () => void; bar?: React.ReactNode; selected?: boolean }) {
+function Row({ name, sub, node, onClick, bar, selected, mark = EMPHASIS_COLOR }: { name: string; sub: string; node: ReturnType<Map<string, import('@server/types/graph.js').GraphNode>['get']>; onClick?: () => void; bar?: React.ReactNode; selected?: boolean; mark?: string }) {
   const body = (
     <>
       <InitiativeMark node={node} name={name} size={32} />
@@ -331,7 +517,7 @@ function Row({ name, sub, node, onClick, bar, selected }: { name: string; sub: s
       onClick={onClick}
       aria-pressed={selected ?? false}
       className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left hover:bg-muted"
-      style={selected ? { boxShadow: `inset 3px 0 0 ${EMPHASIS_COLOR}`, background: `color-mix(in srgb, ${EMPHASIS_COLOR} 10%, transparent)` } : undefined}
+      style={selected ? { boxShadow: `inset 3px 0 0 ${mark}`, background: `color-mix(in srgb, ${mark} 10%, transparent)` } : undefined}
     >
       {body}
     </button>

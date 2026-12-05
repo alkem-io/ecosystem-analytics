@@ -261,7 +261,10 @@
       "zoomHint": "Use ⌘ + scroll to zoom",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "mapFailed": "The map could not be loaded. Refresh the page to try again."
+      "mapFailed": "The map could not be loaded. Refresh the page to try again.",
+      "programmeSpace": "Go to {{name}}",
+      "leadsTitle": "Leads of {{name}}",
+      "leadsSpace": "Go to the Space"
     }
   },
   "categories": {
@@ -464,7 +467,16 @@
       "pickedInView": "{{count}} in view",
       "pickedClear": "Clear marking",
       "openInitiative": "Open initiative",
-      "pickedLegend": "Uses {{name}}"
+      "pickedLegend": "Uses {{name}}",
+      "search": "Search an initiative",
+      "noMatch": "No initiative with “{{query}}” in this area.",
+      "colorCount": "Number of initiatives",
+      "mixed": "Mixed",
+      "mixedHint": "Two or more values are equally frequent",
+      "dominant": "Most frequent {{what}} per municipality",
+      "onlyHint": "click to count only this value",
+      "onlyClear": "Back to all values",
+      "onlyTitle": "Initiatives with this value per municipality"
     }
   },
   "handelen": {
@@ -572,7 +584,8 @@
       "gd-initiatives": "GemeenteDelers initiatives",
       "activity": "Activity",
       "organizations": "Organisation profiles",
-      "gemeente-locations": "Gemeente locations"
+      "gemeente-locations": "Gemeente locations",
+      "community-leads": "Community Space leads"
     },
     "stage": {
       "queued": "Queued",
@@ -601,6 +614,7 @@
       "activity": "Activity is unavailable.",
       "organizations": "Organisation profiles are unavailable.",
       "gemeente-locations": "Gemeente locations are unavailable.",
+      "community-leads": "The community Space leads are not available.",
       "generic": "Something went wrong while loading."
     },
     "waitingFor": "Waiting for {{item}}…",
@@ -852,7 +866,8 @@
     "manage": "Manage",
     "more": "More",
     "close": "Close",
-    "poweredBy": "Powered by"
+    "poweredBy": "Powered by",
+    "experimental": "Experimental"
   },
   "switcher": {
     "breadcrumb": "Breadcrumb",

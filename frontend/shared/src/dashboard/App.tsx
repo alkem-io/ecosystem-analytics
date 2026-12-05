@@ -100,17 +100,30 @@ function AppShell() {
   // their AppConfig rather than by forking this shell — Graph stays last either way.
   // Optional tabs are opt-in per dashboard via AppConfig rather than by forking this
   // shell; Graph stays last whatever is enabled.
-  // Layout A's sidebar lists the Funnel straight under the Dashboard; the tab row keeps
-  // its own order.
-  const funnelFirst = cfg.layout === 'sidebar' && cfg.funnel;
-  const TABS: TabKey[] = [
-    ...(funnelFirst ? (['dashboard', 'funnel'] as TabKey[]) : []),
-    ...BASE_TABS.filter((tab) => !funnelFirst || tab !== 'dashboard'),
-    ...(cfg.usageExplorer ? (['usage'] as TabKey[]) : []),
-    ...(cfg.funnel && !funnelFirst ? (['funnel'] as TabKey[]) : []),
-    ...(cfg.ecosystem ? (['ecosystem'] as TabKey[]) : []),
-    'graph',
-  ];
+  // Layout A's sidebar has its own order: the overviews first (Dashboard, Funnel, Usage
+  // Explorer), then the two information pages, then the two data tables. Ecosystem and
+  // Graph come last — the sidebar tucks those into its "Experimenteel" section. The tab
+  // row keeps its own order.
+  const TABS: TabKey[] =
+    cfg.layout === 'sidebar'
+      ? [
+          'dashboard',
+          ...(cfg.funnel ? (['funnel'] as TabKey[]) : []),
+          ...(cfg.usageExplorer ? (['usage'] as TabKey[]) : []),
+          'details',
+          'cityDetails',
+          'initiatives',
+          'cities',
+          ...(cfg.ecosystem ? (['ecosystem'] as TabKey[]) : []),
+          'graph',
+        ]
+      : [
+          ...BASE_TABS,
+          ...(cfg.usageExplorer ? (['usage'] as TabKey[]) : []),
+          ...(cfg.funnel ? (['funnel'] as TabKey[]) : []),
+          ...(cfg.ecosystem ? (['ecosystem'] as TabKey[]) : []),
+          'graph',
+        ];
   const {
     effectiveSpaceIds,
     state,

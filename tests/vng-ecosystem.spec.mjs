@@ -68,6 +68,7 @@ async function boot(page, { choice = F.orchestratorChoice, onPut } = {}) {
 
   await page.goto(VNG_URL, { waitUntil: 'domcontentloaded' });
   await page.getByRole('tablist').waitFor({ timeout: 20_000 });
+  await page.getByTestId('nav-experimental-toggle').click(); // Ecosystem sits under "Experimenteel"
   await page.getByRole('tab', { name: 'Ecosysteem', exact: true }).click();
 }
 

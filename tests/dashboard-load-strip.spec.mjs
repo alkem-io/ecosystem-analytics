@@ -39,6 +39,7 @@ test('the same strip, with continuing progress, on every tab; gone everywhere at
 
   await expect(strip(page)).toBeVisible();
   const before = await strip(page).textContent();
+  await page.getByTestId('nav-experimental-toggle').click(); // Graph sits under "Experimenteel"
   await tab(page, 'Graph').click();
   await expect(strip(page)).toBeVisible();
   await tab(page, 'Gemeenten').click();

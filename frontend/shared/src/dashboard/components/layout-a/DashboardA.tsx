@@ -1,7 +1,9 @@
 import { useMemo, useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Download, Loader2 } from 'lucide-react';
-import { cn, useAppConfig, useIsCompact } from '@ea/shared';
+import { ArrowUpRight, Download, Loader2 } from 'lucide-react';
+import { cn, proxyImageUrl, SafeImage, useAppConfig, useIsCompact } from '@ea/shared';
+import type { CommunityLead, CommunityLeadsResponse } from '@server/types/api.js';
+import { useExtraItem } from '../../data/hooks.js';
 import type { VngDashboardResponse } from '@server/types/api.js';
 import type { InitiativeRow } from '../../utils/initiatives.js';
 import type { CityRow } from '../../utils/cities.js';
@@ -60,6 +62,9 @@ export function DashboardA({
   const { t } = useTranslation();
   const { eventPrefix } = useAppConfig();
   const compact = useIsCompact();
+  const { programmeSpace, communityLeads } = useAppConfig();
+  // Selection-independent, loaded once per page; absent or empty shows no card.
+  const community = useExtraItem('community-leads', 'tab:dashboard', undefined, communityLeads === true);
   const [log, setLog] = useState(true);
   const [rangeKey, setRangeKey] = useState('all');
 
@@ -138,6 +143,18 @@ export function DashboardA({
               </p>
             )}
           </div>
+          {programmeSpace && (
+            <a
+              href={programmeSpace.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="programme-space-button"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#cbd5e1] bg-card px-3.5 text-sm font-medium text-foreground hover:bg-muted"
+            >
+              {t('dashboard.a.programmeSpace', { defaultValue: 'Naar {{name}}', name: programmeSpace.name })}
+              <ArrowUpRight className="h-4 w-4" aria-hidden />
+            </a>
+          )}
           <button
             type="button"
             onClick={onExport}
@@ -158,6 +175,9 @@ export function DashboardA({
             meter={[[pct(data?.uncategorisedCount ?? 0, total), '#a3b0be']]}
             detail={t('dashboard.a.kpiUncategorisedDetail', { defaultValue: 'Geen NDS en geen VNG 2030' })}
           />
+          {community.value?.space && community.value.leads.length > 0 && (
+            <CommunityLeads space={community.value.space} leads={community.value.leads} />
+          )}
         </div>
 
         <div className="grid grid-cols-12 gap-3 lg:gap-4">
@@ -303,6 +323,65 @@ export function DashboardA({
         </div>
       </div>
     </TipProvider>
+  );
+}
+
+/** Who leads the dashboard's community Space, beside the tile: faces, names, and the way in. */
+function CommunityLeads({ space, leads }: { space: NonNullable<CommunityLeadsResponse['space']>; leads: CommunityLead[] }) {
+  const { t } = useTranslation();
+  return (
+    <div
+      className="col-span-2 flex min-w-0 flex-col gap-2 rounded-[10px] border border-border bg-card px-[18px] pt-[15px] pb-3.5 lg:col-span-3"
+      data-testid="community-leads"
+    >
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="text-[13px] font-medium text-muted-foreground">
+          {t('dashboard.a.leadsTitle', { defaultValue: 'Trekkers van {{name}}', name: space.displayName })}
+        </span>
+        <a
+          href={space.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ml-auto inline-flex items-center gap-1 text-[13px] font-medium text-primary underline-offset-2 hover:underline"
+        >
+          {t('dashboard.a.leadsSpace', { defaultValue: 'Naar de Space' })}
+          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
+        </a>
+      </div>
+      <ul className="flex flex-wrap gap-x-5 gap-y-2.5">
+        {leads.map((l) => {
+          const body = (
+            <>
+              <SafeImage
+                src={l.avatarUrl ? proxyImageUrl(l.avatarUrl) : null}
+                alt=""
+                entityUrl={l.url}
+                entityName={l.displayName}
+                entityType={l.kind === 'user' ? 'USER' : 'ORGANIZATION'}
+                className={cn('h-9 w-9 shrink-0 border border-border bg-card object-cover', l.kind === 'user' ? 'rounded-full' : 'rounded-[7px]')}
+                fallback={
+                  <span className={cn('grid h-9 w-9 shrink-0 place-items-center bg-[#e7edf7] text-[13px] font-semibold text-[#2c4f8a]', l.kind === 'user' ? 'rounded-full' : 'rounded-[7px]')}>
+                    {l.displayName[0]?.toUpperCase()}
+                  </span>
+                }
+              />
+              <span className="min-w-0 truncate text-[13.5px] font-semibold text-foreground">{l.displayName}</span>
+            </>
+          );
+          return (
+            <li key={l.id} className="min-w-0">
+              {l.url ? (
+                <a href={l.url} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-2.5 rounded-md hover:underline">
+                  {body}
+                </a>
+              ) : (
+                <span className="flex min-w-0 items-center gap-2.5">{body}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

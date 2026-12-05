@@ -91,6 +91,9 @@ vng:
   # Gemeente geo-location set (feature 019). Selection-independent reference data —
   # gemeente locations change on municipal reorganisation, an annual event at most.
   geo_cache_ttl_hours: ${VNG_GEO_CACHE_TTL_HOURS}:168 # ~1 week
+  # The monitor's community Space: where readers find more information and get involved.
+  # The dashboard shows who LEADS it. Empty = the dashboard shows no such card.
+  community_space_nameid: ${VNG_COMMUNITY_SPACE_NAMEID}:innovatiemonitor
   # Which Alkemio Classification drives which dashboard panel (feature 020). Matched on
   # the classification's displayLabel, case- and whitespace-insensitively. The VALUES
   # inside each classification come from Alkemio and are NEVER restated here — adding a

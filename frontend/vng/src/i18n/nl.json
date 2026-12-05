@@ -261,7 +261,10 @@
       "zoomHint": "Gebruik ⌘ + scrollen om in te zoomen",
       "zoomIn": "Inzoomen",
       "zoomOut": "Uitzoomen",
-      "mapFailed": "De kaart kon niet worden geladen. Ververs de pagina om het opnieuw te proberen."
+      "mapFailed": "De kaart kon niet worden geladen. Ververs de pagina om het opnieuw te proberen.",
+      "programmeSpace": "Naar {{name}}",
+      "leadsTitle": "Trekkers van {{name}}",
+      "leadsSpace": "Naar de Space"
     }
   },
   "categories": {
@@ -464,7 +467,16 @@
       "pickedInView": "{{count}} in beeld",
       "pickedClear": "Markering wissen",
       "openInitiative": "Initiatief openen",
-      "pickedLegend": "Gebruikt {{name}}"
+      "pickedLegend": "Gebruikt {{name}}",
+      "search": "Zoek een initiatief",
+      "noMatch": "Geen initiatief met “{{query}}” in dit gebied.",
+      "colorCount": "Aantal initiatieven",
+      "mixed": "Gemengd",
+      "mixedHint": "Twee of meer waarden komen even vaak voor",
+      "dominant": "Meest voorkomende {{what}} per gemeente",
+      "onlyHint": "klik om alleen deze waarde te tellen",
+      "onlyClear": "Terug naar alle waarden",
+      "onlyTitle": "Initiatieven met deze waarde per gemeente"
     }
   },
   "handelen": {
@@ -572,7 +584,8 @@
       "gd-initiatives": "GemeenteDelers-initiatieven",
       "activity": "Handelen",
       "organizations": "Organisatieprofielen",
-      "gemeente-locations": "Gemeentelocaties"
+      "gemeente-locations": "Gemeentelocaties",
+      "community-leads": "Trekkers van de community-Space"
     },
     "stage": {
       "queued": "In wachtrij",
@@ -601,6 +614,7 @@
       "activity": "Handelen zijn niet beschikbaar.",
       "organizations": "Organisatieprofielen zijn niet beschikbaar.",
       "gemeente-locations": "Gemeentelocaties zijn niet beschikbaar.",
+      "community-leads": "De trekkers van de community-Space zijn niet beschikbaar.",
       "generic": "Er ging iets mis bij het laden."
     },
     "waitingFor": "Wachten op {{item}}…",
@@ -852,7 +866,8 @@
     "manage": "Beheer",
     "more": "Meer",
     "close": "Sluiten",
-    "poweredBy": "Mogelijk gemaakt door"
+    "poweredBy": "Mogelijk gemaakt door",
+    "experimental": "Experimenteel"
   },
   "switcher": {
     "breadcrumb": "Kruimelpad",
