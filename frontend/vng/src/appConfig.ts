@@ -24,6 +24,10 @@ export const appConfig: AppConfig = {
   flags: { managedScope: true },
   // The monitor is a prototype for wider feedback; more information on this Space.
   prototypeInfoUrl: 'https://alkem.io/innovatiemonitor',
+  // The programme behind the monitor: the main dashboard page has a button to its Space.
+  programmeSpace: { name: 'Kenniscentrum Innovatie', url: 'https://alkem.io/programmagroei' },
+  // …and shows who leads the community Space (the server's `community_space_nameid`).
+  communityLeads: true,
   // Layout A — the sidebar shell. VNG-only for now; GovTech keeps the tab strip.
   layout: 'sidebar',
   // Layout A shows Groei and GemeenteDelers together by default (the agreed design).

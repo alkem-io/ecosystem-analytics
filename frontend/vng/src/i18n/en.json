@@ -261,7 +261,15 @@
       "zoomHint": "Use ⌘ + scroll to zoom",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "mapFailed": "The map could not be loaded. Refresh the page to try again."
+      "mapFailed": "The map could not be loaded. Refresh the page to try again.",
+      "programmeSpace": "Go to {{name}}",
+      "leadsTitle": "Leads of {{name}}",
+      "leadsSpace": "Go to the Space",
+      "kpiReach": "Municipalities taking part",
+      "kpiOf": "of {{total}}",
+      "kpiReachDetail": "{{pct}}% of Dutch municipalities take part in at least one initiative",
+      "kpiInhabitants": "Inhabitants of participating municipalities",
+      "kpiInhabitantsDetail": "{{taking}} of {{all}} million inhabitants"
     }
   },
   "categories": {
@@ -464,7 +472,14 @@
       "pickedInView": "{{count}} in view",
       "pickedClear": "Clear marking",
       "openInitiative": "Open initiative",
-      "pickedLegend": "Uses {{name}}"
+      "pickedLegend": "Uses {{name}}",
+      "search": "Search an initiative",
+      "noMatch": "No initiative with “{{query}}” in this area.",
+      "perGemeenteFiltered": "Initiatives per municipality within the filter",
+      "filterAll": "All",
+      "filterCount": "{{count}} chosen",
+      "filterHint": "Nothing chosen = everything counts",
+      "filterClear": "Clear"
     }
   },
   "handelen": {
@@ -572,7 +587,8 @@
       "gd-initiatives": "GemeenteDelers initiatives",
       "activity": "Activity",
       "organizations": "Organisation profiles",
-      "gemeente-locations": "Gemeente locations"
+      "gemeente-locations": "Gemeente locations",
+      "community-leads": "Community Space leads"
     },
     "stage": {
       "queued": "Queued",
@@ -601,6 +617,7 @@
       "activity": "Activity is unavailable.",
       "organizations": "Organisation profiles are unavailable.",
       "gemeente-locations": "Gemeente locations are unavailable.",
+      "community-leads": "The community Space leads are not available.",
       "generic": "Something went wrong while loading."
     },
     "waitingFor": "Waiting for {{item}}…",
@@ -818,6 +835,61 @@
       "keepOneVisible": "At least one initiative must stay visible.",
       "showMore_one": "Show {{count}} more",
       "showMore_other": "Show {{count}} more"
+    },
+    "register": {
+      "title": "Register an initiative",
+      "subtitle": "Creates a new Space on Alkemio, in the same account as the other Groei initiatives.",
+      "checking": "Checking whether you can register an initiative…",
+      "checkFailed": "The check did not succeed.",
+      "retry": "Check again",
+      "host": "Account: {{name}}",
+      "hostMissing": "The host account was not found",
+      "hostConfigured": "The account configured for new initiatives.",
+      "hostDerived": "The same account as the initiatives already in the monitor.",
+      "hostNotReadable": "You cannot view the account on Alkemio. Ask an administrator of the organisation for access.",
+      "hostNotFound": "No account was found to create the initiative in. Have the monitor's administrator configure one.",
+      "rightsOk": "You may create a Space in this account",
+      "rightsNo": "You do not have sufficient rights",
+      "rightsUnknown": "Your rights could not be determined",
+      "rightsNoHint": "Only administrators of the host organisation can create a Space in this account. Ask them for that role, or to register the initiative for you.",
+      "unknownHint": "You can try; Alkemio decides on creation.",
+      "roomOk": "The account has room for a new Space",
+      "roomNo": "The account has no room left",
+      "roomUnknown": "The room in the account could not be determined",
+      "roomUsage": "{{usage}} of {{limit}} Spaces in use.",
+      "roomNoHint": "The account's subscription must be extended before another Space can be added.",
+      "classOk": "Gets the same classifications as the other initiatives",
+      "classMissing": "No template was found for some classifications",
+      "classMissingHint": "Looked in \"{{pack}}\". What is missing you add on Alkemio yourself afterwards.",
+      "classNoPack": "No template pack with classifications was found. You add them on Alkemio yourself afterwards.",
+      "name": "Name of the initiative",
+      "namePh": "For example: Smart City",
+      "tagline": "In one sentence",
+      "taglinePh": "What is the initiative about?",
+      "description": "Description",
+      "descriptionPh": "Goal, approach and who takes part. This can be completed on Alkemio later.",
+      "tags": "Keywords",
+      "tagsPh": "Separated by commas",
+      "optional": "(optional)",
+      "after": "The initiative starts as inactive and is not yet visible in the monitor. You fill in phase, NDS priority and the other classifications afterwards with the pencil in the table.",
+      "errNotPermitted": "Alkemio does not allow you to create a Space in this account.",
+      "errNoEntitlement": "The account has no room left for a new Space.",
+      "errInvalid": "Check the fields: the name needs at least 3 characters.",
+      "errFailed": "Creating it did not succeed. Nothing was created; try again.",
+      "doneTitle": "Initiative registered",
+      "open": "Open on Alkemio",
+      "close": "Done",
+      "stepCreated": "The Space was created on Alkemio",
+      "stepClass": "The classifications were added",
+      "stepClassPartial": "Not every classification was added",
+      "stepClassMissing": "Missing: {{labels}}. Add these to the Space on Alkemio.",
+      "stepInactive": "The Space is set to inactive",
+      "stepNotInactive": "The Space is NOT set to inactive",
+      "stepNotInactiveHint": "Only an Alkemio platform administrator can set a Space to inactive. The Space is active now: ask a platform administrator to change it.",
+      "stepIncluded": "Added to the monitor, not visible yet",
+      "stepIncludedHint": "Switch on \"Visible\" in the table once the initiative may appear in the monitor.",
+      "stepNotIncluded": "Not added to the monitor",
+      "stepNotIncludedHint": "Add the Space with \"Add Space\"."
     }
   },
   "header": {
@@ -852,7 +924,8 @@
     "manage": "Manage",
     "more": "More",
     "close": "Close",
-    "poweredBy": "Powered by"
+    "poweredBy": "Powered by",
+    "experimental": "Experimental"
   },
   "switcher": {
     "breadcrumb": "Breadcrumb",

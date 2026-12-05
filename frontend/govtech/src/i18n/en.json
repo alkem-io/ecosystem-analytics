@@ -417,7 +417,8 @@
       "gd-initiatives": "GemeenteDelers initiatives",
       "activity": "Activity",
       "organizations": "Organisation profiles",
-      "gemeente-locations": "Gemeente locations"
+      "gemeente-locations": "Gemeente locations",
+      "community-leads": "Community Space leads"
     },
     "stage": {
       "queued": "Queued",
@@ -446,6 +447,7 @@
       "activity": "Activity is unavailable.",
       "organizations": "Organisation profiles are unavailable.",
       "gemeente-locations": "Gemeente locations are unavailable.",
+      "community-leads": "The community Space leads are not available.",
       "generic": "Something went wrong while loading."
     },
     "waitingFor": "Waiting for {{item}}…",

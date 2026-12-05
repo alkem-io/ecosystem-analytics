@@ -234,3 +234,40 @@ export interface SpaceCandidate {
 }
 
 export type IncludedSpaceProblem = 'NOT_READABLE' | 'NOT_TOP_LEVEL' | 'DUPLICATE' | 'TOO_MANY';
+
+/** A pre-registration check: passed, failed, or Alkemio would not say (the manager may still try). */
+export type RegistrationCheck = 'ok' | 'no' | 'unknown';
+
+/** `GET /api/vng/admin/registration` — may this manager register an initiative right now? */
+export interface RegistrationPreflight {
+  /** The account's host, `null` when it could not be determined (`hostProblem` says why). */
+  host: { displayName: string; url: string | null; source: 'configured' | 'included-space' } | null;
+  hostProblem: 'NOT_FOUND' | 'NOT_READABLE' | null;
+  /** `CREATE_SPACE` on the host account. */
+  rights: RegistrationCheck;
+  /** The account's Space entitlements; `limit`/`usage` are `null` when not a counted limit. */
+  entitlement: { status: RegistrationCheck; limit: number | null; usage: number | null };
+  /** The classifications a new initiative gets and whether a template was found for each. */
+  classifications: Array<{ label: string; available: boolean }>;
+  /** Where the templates come from; `null` when no pack could be read. */
+  pack: { displayName: string; url: string | null } | null;
+  canRegister: boolean;
+}
+
+/** `POST /api/vng/admin/registration` body. */
+export interface RegistrationInput {
+  displayName: string;
+  tagline?: string;
+  description?: string;
+  tags?: string[];
+}
+
+/** What happened, step by step — the Space exists even when a later step was refused. */
+export interface RegistrationResult {
+  space: { nameId: string; displayName: string; url: string | null };
+  classifications: Array<{ label: string; added: boolean }>;
+  /** `false` = Alkemio refused to set the Space inactive: it is ACTIVE and must be flagged. */
+  inactive: boolean;
+  /** Added to the monitor's Spaces (hidden from viewers until a manager shows it). */
+  included: boolean;
+}

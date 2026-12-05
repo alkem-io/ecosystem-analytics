@@ -20,6 +20,7 @@ import {
 } from 'react';
 import type {
   ActivityItem,
+  CommunityLeadsResponse,
   GemeenteLocationsResponse,
   LoadItemKey,
   OrganizationsResponse,
@@ -56,6 +57,12 @@ function bffExtras(apiNamespace: string): ExtraTransport {
     organizations: (ids) => api.post<OrganizationsResponse>('/api/graph/organizations', { ids }),
     gemeenteLocations: () =>
       api.get<GemeenteLocationsResponse>(`/api/${apiNamespace}/gemeente-locations`),
+    // Decoration, not data: when it cannot be read the dashboard simply shows no card,
+    // rather than a failed item in the strip (Constitution V).
+    communityLeads: () =>
+      api
+        .get<CommunityLeadsResponse>(`/api/${apiNamespace}/community-leads`)
+        .catch((): CommunityLeadsResponse => ({ space: null, leads: [] })),
   };
 }
 

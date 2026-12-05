@@ -11,6 +11,7 @@ import { notifyAdminChange } from '../changes.js';
 import { VisibilityCell, problemText } from '../sections/IncludedSpacesSection.js';
 import { useSectionData } from '../Section.js';
 import { Modal } from './Modal.js';
+import { RegisterDialog } from './RegisterDialog.js';
 import { SectionState } from './SectionState.js';
 
 /**
@@ -414,6 +415,7 @@ export function GroeiA() {
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState<IncludedSpaceView | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [registerOpen, setRegisterOpen] = useState(false);
   const [removing, setRemoving] = useState<IncludedSpaceView | null>(null);
   const [switching, setSwitching] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -542,6 +544,15 @@ export function GroeiA() {
               <Plus className="h-4 w-4" aria-hidden />
               {t('admin.a.addTitle', { defaultValue: 'Space toevoegen' })}
             </button>
+            <button
+              type="button"
+              onClick={() => setRegisterOpen(true)}
+              data-testid="register-initiative"
+              className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground hover:bg-primary-hover sm:w-auto max-lg:h-11"
+            >
+              <Plus className="h-4 w-4" aria-hidden />
+              {t('admin.register.title', { defaultValue: 'Initiatief registreren' })}
+            </button>
           </>
         )
       }
@@ -659,6 +670,15 @@ export function GroeiA() {
           onSaved={(next) => {
             listSaved(next);
             setAddOpen(false);
+          }}
+        />
+      )}
+      {registerOpen && (
+        <RegisterDialog
+          onClose={() => setRegisterOpen(false)}
+          onRegistered={() => {
+            retry();
+            notifyAdminChange();
           }}
         />
       )}

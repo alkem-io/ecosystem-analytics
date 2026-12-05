@@ -58,7 +58,8 @@ export type LoadItemKey =
   | 'gd-initiatives'
   | 'activity'
   | 'organizations'
-  | 'gemeente-locations';
+  | 'gemeente-locations'
+  | 'community-leads';
 
 /** Lifecycle of one load item. Items never move backwards. */
 export type LoadStage = 'queued' | 'loading' | 'processing' | 'done' | 'failed';
@@ -423,6 +424,26 @@ export interface GemeenteLocation {
   longitude: number | null;
   provinceCode: string;
   provinceName: string;
+}
+
+/** One person or organisation holding the LEAD role on the community Space. */
+export interface CommunityLead {
+  id: string;
+  kind: 'user' | 'organization';
+  displayName: string;
+  /** Their profile on Alkemio. */
+  url: string | null;
+  avatarUrl: string | null;
+}
+
+/**
+ * Response for GET /api/<app>/community-leads: the dashboard's community Space and who
+ * leads it, as the CALLER may see it. `space` is null when the app has no community Space
+ * or the caller cannot see it — the dashboard then shows no card.
+ */
+export interface CommunityLeadsResponse {
+  space: { nameId: string; displayName: string; url: string } | null;
+  leads: CommunityLead[];
 }
 
 /** Response for GET /api/<app>/gemeente-locations (contracts/api-gemeente-locations.md). */

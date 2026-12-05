@@ -147,6 +147,7 @@ export function GemeenteMap({
   province = null,
   highlight = null,
   emphasis = null,
+  emphasisColor = '#f97316',
   markers = [],
   labels = [],
   zoomable = true,
@@ -163,6 +164,7 @@ export function GemeenteMap({
   highlight?: string | null;
   /** Gemeenten outlined in the emphasis colour, their fill untouched. */
   emphasis?: ReadonlySet<string> | null;
+  emphasisColor?: string;
   markers?: MapMarker[];
   labels?: MapLabel[];
   zoomable?: boolean;
@@ -356,7 +358,7 @@ export function GemeenteMap({
                 .map((sh) => (
                   <g key={sh.code} fill="none" vectorEffect="non-scaling-stroke" pointerEvents="none" strokeLinejoin="round">
                     <path d={sh.d} stroke="#fff" strokeWidth={5.5} vectorEffect="non-scaling-stroke" />
-                    <path d={sh.d} stroke="#f97316" strokeWidth={3} vectorEffect="non-scaling-stroke" />
+                    <path d={sh.d} stroke={emphasisColor} strokeWidth={3} vectorEffect="non-scaling-stroke" />
                   </g>
                 ))}
             {highlight && geo.byCode.get(highlight) && (

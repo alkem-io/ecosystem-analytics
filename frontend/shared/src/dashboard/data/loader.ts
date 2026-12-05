@@ -11,6 +11,7 @@
  */
 import type {
   ActivityItem,
+  CommunityLeadsResponse,
   GemeenteLocationsResponse,
   LoadItemKey,
   OrganizationsResponse,
@@ -24,6 +25,7 @@ export interface ExtraTransport {
   activity(spaceIds: string[], forceRefresh: boolean): Promise<ActivityItem>;
   organizations(ids: string[]): Promise<OrganizationsResponse>;
   gemeenteLocations(): Promise<GemeenteLocationsResponse>;
+  communityLeads(): Promise<CommunityLeadsResponse>;
 }
 
 interface Declared {
@@ -194,6 +196,7 @@ export class DashboardLoader {
   > = {
     activity: (_decl, force) => this.extras.activity(this.allSpaceIds, force),
     'gemeente-locations': () => this.extras.gemeenteLocations(),
+    'community-leads': () => this.extras.communityLeads(),
     // Only the profiles not fetched before on this page; merged into what is known.
     organizations: async (decl, force) => {
       const known = this.store.getSnapshot().data?.extras.organizations ?? {};

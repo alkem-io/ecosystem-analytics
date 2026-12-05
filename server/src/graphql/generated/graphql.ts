@@ -8397,7 +8397,7 @@ export type Query = {
   activityFeedGrouped: Array<ActivityLogEntry>;
   /** Retrieve the ActivityLog for the specified Collaboration */
   activityLogOnCollaboration: Array<ActivityLogEntry>;
-  /** Get an Actor by ID. Returns null if not found. */
+  /** Get an Actor by ID. Null, with an error, when the Actor is not available to the caller. */
   actor?: Maybe<ActorFull>;
   /** All Actors that hold credentials matching the supplied criteria. */
   actorsWithCredential: Array<ActorFull>;
@@ -18198,6 +18198,29 @@ export type SpaceAboutOnlyFragmentFragment = { id: string, nameID: string, creat
 
 export type SpaceGraphInfoFragmentFragment = { id: string, nameID: string, createdDate: Date, visibility: SchemaTypes.SpaceVisibility, about: { id: string, isContentPublic: boolean, membership: { myPrivileges?: Array<SchemaTypes.AuthorizationPrivilege> | undefined }, classifications: Array<{ id: string, displayLabel: string, cardinality: SchemaTypes.ClassificationCardinality, display: boolean, sortOrder: number, values: Array<{ id: string, label: string }>, selectedValues: Array<{ id: string, label: string }> }>, profile: { id: string, displayName: string, tagline?: string | undefined, url: string, location?: { country?: string | undefined, city?: string | undefined, geoLocation: { latitude?: number | undefined, longitude?: number | undefined } } | undefined, avatar?: { uri: string } | undefined, banner?: { uri: string } | undefined, bannerWide?: { uri: string } | undefined, tagsets?: Array<{ name: string, tags: Array<string>, type: SchemaTypes.TagsetType, allowedValues: Array<string> }> | undefined } }, community: { id: string, roleSet: { memberUsers: Array<{ id: string }>, memberOrganizations: Array<{ id: string, nameID: string, profile?: { displayName: string, url: string, avatar?: { uri: string } | undefined, location?: { country?: string | undefined, city?: string | undefined, geoLocation: { latitude?: number | undefined, longitude?: number | undefined } } | undefined, tagsets?: Array<{ name: string, tags: Array<string>, type: SchemaTypes.TagsetType }> | undefined } | undefined }>, leadOrganizations: Array<{ id: string, nameID: string, profile?: { displayName: string, url: string, avatar?: { uri: string } | undefined, location?: { country?: string | undefined, city?: string | undefined, geoLocation: { latitude?: number | undefined, longitude?: number | undefined } } | undefined, tagsets?: Array<{ name: string, tags: Array<string>, type: SchemaTypes.TagsetType }> | undefined } | undefined }>, leadUsers: Array<{ id: string }>, adminUsers: Array<{ id: string }> } }, subspaces: Array<{ id: string, nameID: string, createdDate: Date, visibility: SchemaTypes.SpaceVisibility, about: { id: string, isContentPublic: boolean, membership: { myPrivileges?: Array<SchemaTypes.AuthorizationPrivilege> | undefined }, classifications: Array<{ id: string, displayLabel: string, cardinality: SchemaTypes.ClassificationCardinality, display: boolean, sortOrder: number, values: Array<{ id: string, label: string }>, selectedValues: Array<{ id: string, label: string }> }>, profile: { id: string, displayName: string, tagline?: string | undefined, url: string, location?: { country?: string | undefined, city?: string | undefined, geoLocation: { latitude?: number | undefined, longitude?: number | undefined } } | undefined, avatar?: { uri: string } | undefined, banner?: { uri: string } | undefined, bannerWide?: { uri: string } | undefined, tagsets?: Array<{ name: string, tags: Array<string>, type: SchemaTypes.TagsetType, allowedValues: Array<string> }> | undefined } } }> };
 
+export type RegisterInitiativeSpaceMutationVariables = SchemaTypes.Exact<{
+  spaceData: SchemaTypes.CreateSpaceOnAccountInput;
+}>;
+
+
+export type RegisterInitiativeSpaceMutation = { createSpace: { id: string, nameID: string, visibility: SchemaTypes.SpaceVisibility, about: { profile: { displayName: string, url: string } } } };
+
+export type RegisterInitiativeClassificationMutationVariables = SchemaTypes.Exact<{
+  spaceId: SchemaTypes.Scalars['UUID']['input'];
+  templateId: SchemaTypes.Scalars['UUID']['input'];
+  displayLabel?: SchemaTypes.InputMaybe<SchemaTypes.Scalars['String']['input']>;
+}>;
+
+
+export type RegisterInitiativeClassificationMutation = { addClassificationEntryFromTemplate: { id: string, displayLabel: string } };
+
+export type RegisterInitiativeInactiveMutationVariables = SchemaTypes.Exact<{
+  spaceId: SchemaTypes.Scalars['UUID']['input'];
+}>;
+
+
+export type RegisterInitiativeInactiveMutation = { adminUpdateSpaceVisibility: { id: string, visibility: SchemaTypes.SpaceVisibility } };
+
 export type UpdateClassificationSelectionMutationVariables = SchemaTypes.Exact<{
   entryId: SchemaTypes.Scalars['UUID']['input'];
   selectedValueIDs: Array<SchemaTypes.Scalars['String']['input']> | SchemaTypes.Scalars['String']['input'];
@@ -18369,6 +18392,59 @@ export type OrganizationByNameIdQueryVariables = SchemaTypes.Exact<{
 
 export type OrganizationByNameIdQuery = { lookupByName: { organization?: string | undefined } };
 
+export type RegistrationAccountFragment = { id: string, authorization?: { myPrivileges?: Array<SchemaTypes.AuthorizationPrivilege> | undefined } | undefined, host?: { id: string, profile?: { displayName: string, url: string } | undefined } | undefined };
+
+export type RegistrationHostBySpaceQueryVariables = SchemaTypes.Exact<{
+  nameId: SchemaTypes.Scalars['NameID']['input'];
+}>;
+
+
+export type RegistrationHostBySpaceQuery = { lookupByName: { space?: { id: string, account: { id: string, authorization?: { myPrivileges?: Array<SchemaTypes.AuthorizationPrivilege> | undefined } | undefined, host?: { id: string, profile?: { displayName: string, url: string } | undefined } | undefined } } | undefined } };
+
+export type RegistrationOrganizationIdQueryVariables = SchemaTypes.Exact<{
+  nameId: SchemaTypes.Scalars['NameID']['input'];
+}>;
+
+
+export type RegistrationOrganizationIdQuery = { lookupByName: { organization?: string | undefined } };
+
+export type RegistrationHostByOrganizationQueryVariables = SchemaTypes.Exact<{
+  id: SchemaTypes.Scalars['UUID']['input'];
+}>;
+
+
+export type RegistrationHostByOrganizationQuery = { lookup: { organization?: { id: string, account?: { id: string, authorization?: { myPrivileges?: Array<SchemaTypes.AuthorizationPrivilege> | undefined } | undefined, host?: { id: string, profile?: { displayName: string, url: string } | undefined } | undefined } | undefined } | undefined } };
+
+export type RegistrationEntitlementsQueryVariables = SchemaTypes.Exact<{
+  accountId: SchemaTypes.Scalars['UUID']['input'];
+}>;
+
+
+export type RegistrationEntitlementsQuery = { lookup: { account?: { id: string, license: { entitlements: Array<{ type: SchemaTypes.LicenseEntitlementType, dataType: SchemaTypes.LicenseEntitlementDataType, enabled: boolean, isAvailable: boolean, limit: number, usage: number }> } } | undefined } };
+
+export type RegistrationPackFragment = { id: string, profile: { displayName: string, url: string }, templatesSet?: { classificationTemplates: Array<{ id: string, profile: { displayName: string } }> } | undefined };
+
+export type RegistrationPackIdQueryVariables = SchemaTypes.Exact<{
+  nameId: SchemaTypes.Scalars['NameID']['input'];
+}>;
+
+
+export type RegistrationPackIdQuery = { lookupByName: { innovationPack?: string | undefined } };
+
+export type RegistrationPackQueryVariables = SchemaTypes.Exact<{
+  id: SchemaTypes.Scalars['UUID']['input'];
+}>;
+
+
+export type RegistrationPackQuery = { lookup: { innovationPack?: { id: string, profile: { displayName: string, url: string }, templatesSet?: { classificationTemplates: Array<{ id: string, profile: { displayName: string } }> } | undefined } | undefined } };
+
+export type RegistrationAccountPacksQueryVariables = SchemaTypes.Exact<{
+  accountId: SchemaTypes.Scalars['UUID']['input'];
+}>;
+
+
+export type RegistrationAccountPacksQuery = { lookup: { account?: { id: string, innovationPacks: Array<{ id: string, profile: { displayName: string, url: string }, templatesSet?: { classificationTemplates: Array<{ id: string, profile: { displayName: string } }> } | undefined }> } | undefined } };
+
 export type SpaceAboutOnlyByNameQueryVariables = SchemaTypes.Exact<{
   nameId: SchemaTypes.Scalars['NameID']['input'];
 }>;
@@ -18389,6 +18465,13 @@ export type SpaceClassificationsQueryVariables = SchemaTypes.Exact<{
 
 
 export type SpaceClassificationsQuery = { lookupByName: { space?: { id: string, nameID: string, about: { classifications: Array<{ id: string, displayLabel: string, cardinality: SchemaTypes.ClassificationCardinality, display: boolean, sortOrder: number, values: Array<{ id: string, label: string }>, selectedValues: Array<{ id: string, label: string }> }>, profile: { displayName: string, tagsets?: Array<{ name: string, tags: Array<string> }> | undefined } } } | undefined } };
+
+export type SpaceLeadsQueryVariables = SchemaTypes.Exact<{
+  nameId: SchemaTypes.Scalars['NameID']['input'];
+}>;
+
+
+export type SpaceLeadsQuery = { lookupByName: { space?: { id: string, about: { profile: { displayName: string, url: string }, membership: { leadUsers: Array<{ id: string, profile?: { displayName: string, url: string, avatar?: { uri: string } | undefined } | undefined }>, leadOrganizations: Array<{ id: string, profile?: { displayName: string, url: string, avatar?: { uri: string } | undefined } | undefined }> } } } | undefined } };
 
 export type SpacesForSelectorQueryVariables = SchemaTypes.Exact<{
   limit?: SchemaTypes.InputMaybe<SchemaTypes.Scalars['Float']['input']>;
@@ -18560,6 +18643,73 @@ export const AccessGateProbeFieldsFragmentDoc = gql`
       displayName
       url
     }
+  }
+}
+    `;
+export const RegistrationAccountFragmentDoc = gql`
+    fragment RegistrationAccount on Account {
+  id
+  authorization {
+    myPrivileges
+  }
+  host {
+    id
+    profile {
+      displayName
+      url
+    }
+  }
+}
+    `;
+export const RegistrationPackFragmentDoc = gql`
+    fragment RegistrationPack on InnovationPack {
+  id
+  profile {
+    displayName
+    url
+  }
+  templatesSet {
+    classificationTemplates {
+      id
+      profile {
+        displayName
+      }
+    }
+  }
+}
+    `;
+export const RegisterInitiativeSpaceDocument = gql`
+    mutation RegisterInitiativeSpace($spaceData: CreateSpaceOnAccountInput!) {
+  createSpace(spaceData: $spaceData) {
+    id
+    nameID
+    visibility
+    about {
+      profile {
+        displayName
+        url
+      }
+    }
+  }
+}
+    `;
+export const RegisterInitiativeClassificationDocument = gql`
+    mutation RegisterInitiativeClassification($spaceId: UUID!, $templateId: UUID!, $displayLabel: String) {
+  addClassificationEntryFromTemplate(
+    classificationData: {spaceID: $spaceId, templateID: $templateId, displayLabel: $displayLabel}
+  ) {
+    id
+    displayLabel
+  }
+}
+    `;
+export const RegisterInitiativeInactiveDocument = gql`
+    mutation RegisterInitiativeInactive($spaceId: UUID!) {
+  adminUpdateSpaceVisibility(
+    updateData: {spaceID: $spaceId, visibility: INACTIVE}
+  ) {
+    id
+    visibility
   }
 }
     `;
@@ -19011,6 +19161,84 @@ export const OrganizationByNameIdDocument = gql`
   }
 }
     `;
+export const RegistrationHostBySpaceDocument = gql`
+    query RegistrationHostBySpace($nameId: NameID!) {
+  lookupByName {
+    space(NAMEID: $nameId) {
+      id
+      account {
+        ...RegistrationAccount
+      }
+    }
+  }
+}
+    ${RegistrationAccountFragmentDoc}`;
+export const RegistrationOrganizationIdDocument = gql`
+    query RegistrationOrganizationId($nameId: NameID!) {
+  lookupByName {
+    organization(NAMEID: $nameId)
+  }
+}
+    `;
+export const RegistrationHostByOrganizationDocument = gql`
+    query RegistrationHostByOrganization($id: UUID!) {
+  lookup {
+    organization(ID: $id) {
+      id
+      account {
+        ...RegistrationAccount
+      }
+    }
+  }
+}
+    ${RegistrationAccountFragmentDoc}`;
+export const RegistrationEntitlementsDocument = gql`
+    query RegistrationEntitlements($accountId: UUID!) {
+  lookup {
+    account(ID: $accountId) {
+      id
+      license {
+        entitlements {
+          type
+          dataType
+          enabled
+          isAvailable
+          limit
+          usage
+        }
+      }
+    }
+  }
+}
+    `;
+export const RegistrationPackIdDocument = gql`
+    query RegistrationPackId($nameId: NameID!) {
+  lookupByName {
+    innovationPack(NAMEID: $nameId)
+  }
+}
+    `;
+export const RegistrationPackDocument = gql`
+    query RegistrationPack($id: UUID!) {
+  lookup {
+    innovationPack(ID: $id) {
+      ...RegistrationPack
+    }
+  }
+}
+    ${RegistrationPackFragmentDoc}`;
+export const RegistrationAccountPacksDocument = gql`
+    query RegistrationAccountPacks($accountId: UUID!) {
+  lookup {
+    account(ID: $accountId) {
+      id
+      innovationPacks {
+        ...RegistrationPack
+      }
+    }
+  }
+}
+    ${RegistrationPackFragmentDoc}`;
 export const SpaceAboutOnlyByNameDocument = gql`
     query SpaceAboutOnlyByName($nameId: NameID!) {
   lookupByName {
@@ -19061,6 +19289,43 @@ export const SpaceClassificationsDocument = gql`
           tagsets {
             name
             tags
+          }
+        }
+      }
+    }
+  }
+}
+    `;
+export const SpaceLeadsDocument = gql`
+    query SpaceLeads($nameId: NameID!) {
+  lookupByName {
+    space(NAMEID: $nameId) {
+      id
+      about {
+        profile {
+          displayName
+          url
+        }
+        membership {
+          leadUsers {
+            id
+            profile {
+              displayName
+              url
+              avatar: visual(type: AVATAR) {
+                uri
+              }
+            }
+          }
+          leadOrganizations {
+            id
+            profile {
+              displayName
+              url
+              avatar: visual(type: AVATAR) {
+                uri
+              }
+            }
           }
         }
       }
@@ -19140,6 +19405,9 @@ export type SdkFunctionWrapper = <T>(action: (requestHeaders?:Record<string, str
 
 
 const defaultWrapper: SdkFunctionWrapper = (action, _operationName, _operationType, _variables) => action();
+const RegisterInitiativeSpaceDocumentString = print(RegisterInitiativeSpaceDocument);
+const RegisterInitiativeClassificationDocumentString = print(RegisterInitiativeClassificationDocument);
+const RegisterInitiativeInactiveDocumentString = print(RegisterInitiativeInactiveDocument);
 const UpdateClassificationSelectionDocumentString = print(UpdateClassificationSelectionDocument);
 const AccessGateL0DocumentString = print(AccessGateL0Document);
 const AccessGateL1DocumentString = print(AccessGateL1Document);
@@ -19160,14 +19428,31 @@ const MeDocumentString = print(MeDocument);
 const MySpacesHierarchicalDocumentString = print(MySpacesHierarchicalDocument);
 const OrganizationByIdDocumentString = print(OrganizationByIdDocument);
 const OrganizationByNameIdDocumentString = print(OrganizationByNameIdDocument);
+const RegistrationHostBySpaceDocumentString = print(RegistrationHostBySpaceDocument);
+const RegistrationOrganizationIdDocumentString = print(RegistrationOrganizationIdDocument);
+const RegistrationHostByOrganizationDocumentString = print(RegistrationHostByOrganizationDocument);
+const RegistrationEntitlementsDocumentString = print(RegistrationEntitlementsDocument);
+const RegistrationPackIdDocumentString = print(RegistrationPackIdDocument);
+const RegistrationPackDocumentString = print(RegistrationPackDocument);
+const RegistrationAccountPacksDocumentString = print(RegistrationAccountPacksDocument);
 const SpaceAboutOnlyByNameDocumentString = print(SpaceAboutOnlyByNameDocument);
 const SpaceByNameDocumentString = print(SpaceByNameDocument);
 const SpaceClassificationsDocumentString = print(SpaceClassificationsDocument);
+const SpaceLeadsDocumentString = print(SpaceLeadsDocument);
 const SpacesForSelectorDocumentString = print(SpacesForSelectorDocument);
 const SubspaceDetailsDocumentString = print(SubspaceDetailsDocument);
 const UsersByIDsDocumentString = print(UsersByIDsDocument);
 export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = defaultWrapper) {
   return {
+    RegisterInitiativeSpace(variables: SchemaTypes.RegisterInitiativeSpaceMutationVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.RegisterInitiativeSpaceMutation; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.RegisterInitiativeSpaceMutation>(RegisterInitiativeSpaceDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'RegisterInitiativeSpace', 'mutation', variables);
+    },
+    RegisterInitiativeClassification(variables: SchemaTypes.RegisterInitiativeClassificationMutationVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.RegisterInitiativeClassificationMutation; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.RegisterInitiativeClassificationMutation>(RegisterInitiativeClassificationDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'RegisterInitiativeClassification', 'mutation', variables);
+    },
+    RegisterInitiativeInactive(variables: SchemaTypes.RegisterInitiativeInactiveMutationVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.RegisterInitiativeInactiveMutation; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.RegisterInitiativeInactiveMutation>(RegisterInitiativeInactiveDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'RegisterInitiativeInactive', 'mutation', variables);
+    },
     UpdateClassificationSelection(variables: SchemaTypes.UpdateClassificationSelectionMutationVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.UpdateClassificationSelectionMutation; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
         return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.UpdateClassificationSelectionMutation>(UpdateClassificationSelectionDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'UpdateClassificationSelection', 'mutation', variables);
     },
@@ -19228,6 +19513,27 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     OrganizationByNameId(variables: SchemaTypes.OrganizationByNameIdQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.OrganizationByNameIdQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
         return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.OrganizationByNameIdQuery>(OrganizationByNameIdDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'OrganizationByNameId', 'query', variables);
     },
+    RegistrationHostBySpace(variables: SchemaTypes.RegistrationHostBySpaceQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.RegistrationHostBySpaceQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.RegistrationHostBySpaceQuery>(RegistrationHostBySpaceDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'RegistrationHostBySpace', 'query', variables);
+    },
+    RegistrationOrganizationId(variables: SchemaTypes.RegistrationOrganizationIdQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.RegistrationOrganizationIdQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.RegistrationOrganizationIdQuery>(RegistrationOrganizationIdDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'RegistrationOrganizationId', 'query', variables);
+    },
+    RegistrationHostByOrganization(variables: SchemaTypes.RegistrationHostByOrganizationQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.RegistrationHostByOrganizationQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.RegistrationHostByOrganizationQuery>(RegistrationHostByOrganizationDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'RegistrationHostByOrganization', 'query', variables);
+    },
+    RegistrationEntitlements(variables: SchemaTypes.RegistrationEntitlementsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.RegistrationEntitlementsQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.RegistrationEntitlementsQuery>(RegistrationEntitlementsDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'RegistrationEntitlements', 'query', variables);
+    },
+    RegistrationPackId(variables: SchemaTypes.RegistrationPackIdQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.RegistrationPackIdQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.RegistrationPackIdQuery>(RegistrationPackIdDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'RegistrationPackId', 'query', variables);
+    },
+    RegistrationPack(variables: SchemaTypes.RegistrationPackQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.RegistrationPackQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.RegistrationPackQuery>(RegistrationPackDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'RegistrationPack', 'query', variables);
+    },
+    RegistrationAccountPacks(variables: SchemaTypes.RegistrationAccountPacksQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.RegistrationAccountPacksQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.RegistrationAccountPacksQuery>(RegistrationAccountPacksDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'RegistrationAccountPacks', 'query', variables);
+    },
     SpaceAboutOnlyByName(variables: SchemaTypes.SpaceAboutOnlyByNameQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.SpaceAboutOnlyByNameQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
         return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.SpaceAboutOnlyByNameQuery>(SpaceAboutOnlyByNameDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'SpaceAboutOnlyByName', 'query', variables);
     },
@@ -19236,6 +19542,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     SpaceClassifications(variables: SchemaTypes.SpaceClassificationsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.SpaceClassificationsQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
         return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.SpaceClassificationsQuery>(SpaceClassificationsDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'SpaceClassifications', 'query', variables);
+    },
+    SpaceLeads(variables: SchemaTypes.SpaceLeadsQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.SpaceLeadsQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.SpaceLeadsQuery>(SpaceLeadsDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'SpaceLeads', 'query', variables);
     },
     SpacesForSelector(variables?: SchemaTypes.SpacesForSelectorQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.SpacesForSelectorQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
         return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.SpacesForSelectorQuery>(SpacesForSelectorDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'SpacesForSelector', 'query', variables);
