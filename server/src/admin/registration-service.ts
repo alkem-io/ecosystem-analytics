@@ -110,22 +110,32 @@ async function resolveHost(
   return { host: null, problem: refused ? 'NOT_READABLE' : 'NOT_FOUND' };
 }
 
-const SPACE_ENTITLEMENTS = new Set(['ACCOUNT_SPACE_FREE', 'ACCOUNT_SPACE_PLUS', 'ACCOUNT_SPACE_PREMIUM']);
-
-/** Whether the account may hold one more Space. Pure. */
+/**
+ * Whether the account may hold one more Space — Alkemio's own rule for `createSpace`
+ * (`validateSoftLicenseLimitOrFail` in its account resolver), not a guess at it:
+ *
+ *  • only `ACCOUNT_SPACE_FREE` is looked at. The PLUS and PREMIUM entitlements count the
+ *    Spaces that carry those plans and do not gate creation — adding the three up is what
+ *    produced "25 of 4";
+ *  • the limit is SOFT: a platform admin may create a Space on an account that is over it.
+ *
+ * Pure.
+ */
 export function entitlementOf(
   entitlements:
     | Array<{ type: string; dataType: string; enabled: boolean; isAvailable: boolean; limit: number; usage: number }>
     | null
     | undefined,
+  platformAdmin = false,
 ): RegistrationPreflight['entitlement'] {
-  if (!entitlements) return { status: 'unknown', limit: null, usage: null };
-  const spaces = entitlements.filter((e) => SPACE_ENTITLEMENTS.has(e.type) && e.enabled);
-  const limits = spaces.filter((e) => e.dataType === 'LIMIT');
+  const free = entitlements?.find((e) => e.type === 'ACCOUNT_SPACE_FREE');
+  if (!free) return { status: 'unknown', limit: null, usage: null, override: false };
+  const counted = free.dataType === 'LIMIT';
   return {
-    status: spaces.some((e) => e.isAvailable) ? 'ok' : 'no',
-    limit: limits.length ? limits.reduce((s, e) => s + e.limit, 0) : null,
-    usage: limits.length ? limits.reduce((s, e) => s + e.usage, 0) : null,
+    status: free.isAvailable || platformAdmin ? 'ok' : 'no',
+    limit: counted ? free.limit : null,
+    usage: counted ? free.usage : null,
+    override: !free.isAvailable && platformAdmin,
   };
 }
 
@@ -184,7 +194,7 @@ async function readiness(sdk: RegistrationSdk): Promise<Readiness> {
         host: null,
         hostProblem: problem,
         rights: 'unknown',
-        entitlement: { status: 'unknown', limit: null, usage: null },
+        entitlement: { status: 'unknown', limit: null, usage: null, override: false },
         classifications: expected.map((label) => ({ label, available: false })),
         pack: null,
         canRegister: false,
@@ -198,7 +208,7 @@ async function readiness(sdk: RegistrationSdk): Promise<Readiness> {
     soft(async () => (await sdk.RegistrationEntitlements({ accountId: account.id })).data.lookup.account?.license.entitlements),
     resolveTemplates(sdk, account.id),
   ]);
-  const entitlement = entitlementOf(license.value);
+  const entitlement = entitlementOf(license.value, privileges?.includes('PLATFORM_ADMIN') ?? false);
   return {
     accountId: account.id,
     templateOf: templates.templateOf,

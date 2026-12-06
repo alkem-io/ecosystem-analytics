@@ -122,6 +122,8 @@ test('exports every initiative as an .xlsx, in the table\'s current order', asyn
     'VNG 2030',
     'NDS',
     "Thema's",
+    'Groeifase',
+    'TRL',
     'SDG',
     'Prijs',
     'Common Ground',

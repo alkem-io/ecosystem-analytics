@@ -362,7 +362,7 @@ function parseDashboardConfig(raw?: DashboardYamlBlock): DashboardAppConfig {
       nds: designation(raw?.classifications?.nds, 'NDS-prioriteit'),
       vng2030: designation(raw?.classifications?.vng2030, 'VNG 2030 thema'),
       phase: designation(raw?.classifications?.phase, 'Fase'),
-      trl: designation(raw?.classifications?.trl, 'TRL'),
+      trl: designation(raw?.classifications?.trl, 'TRL (Technology Readiness Level)'),
     },
     registration: {
       hostOrganizationNameId: String(raw?.registration?.host_organization_nameid ?? '').trim(),

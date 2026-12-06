@@ -856,7 +856,7 @@
       "roomOk": "The account has room for a new Space",
       "roomNo": "The account has no room left",
       "roomUnknown": "The room in the account could not be determined",
-      "roomUsage": "{{usage}} of {{limit}} Spaces in use.",
+      "roomUsage": "{{usage}} of {{limit}} free Spaces in use.",
       "roomNoHint": "The account's subscription must be extended before another Space can be added.",
       "classOk": "Gets the same classifications as the other initiatives",
       "classMissing": "No template was found for some classifications",
@@ -889,7 +889,9 @@
       "stepIncluded": "Added to the monitor, not visible yet",
       "stepIncludedHint": "Switch on \"Visible\" in the table once the initiative may appear in the monitor.",
       "stepNotIncluded": "Not added to the monitor",
-      "stepNotIncludedHint": "Add the Space with \"Add Space\"."
+      "stepNotIncludedHint": "Add the Space with \"Add Space\".",
+      "roomOverride": "The account is full, but you can still add a Space",
+      "roomOverrideHint": "As a platform admin you may go over the account's limit."
     }
   },
   "header": {
@@ -925,7 +927,8 @@
     "more": "More",
     "close": "Close",
     "poweredBy": "Powered by",
-    "experimental": "Experimental"
+    "experimental": "Experimental",
+    "data": "Data"
   },
   "switcher": {
     "breadcrumb": "Breadcrumb",

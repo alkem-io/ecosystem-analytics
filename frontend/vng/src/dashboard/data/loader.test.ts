@@ -261,3 +261,79 @@ describe('DashboardLoader — StrictMode rehearsal', () => {
     expect(g.calls).toHaveLength(2);
   });
 });
+
+describe('DashboardLoader — moving around never reloads what is held', () => {
+  it('a key that is dropped and comes back unchanged resumes its data without a request', async () => {
+    const g = fakeGraph();
+    const x = extras();
+    const loader = new DashboardLoader(new DashboardStore(), g.loadGraph, x);
+    const sel = selection(['a', 'b'], true);
+    const key = selectionLoadKey(sel);
+    loader.setSelection(sel, key);
+    g.calls[0].resolve(dataset('ab'));
+    await tick();
+    loader.declare('activity', 'tab:initiatives');
+    await tick();
+    expect(x.activityCalls).toBe(1);
+
+    // The scope is re-read: for a moment there is no key, then the same one again.
+    loader.setSelection(sel, '');
+    expect(loader.store.getSnapshot().data?.dataset.spaces).toEqual(['ab']); // still on screen
+    loader.setSelection({ ...sel }, key);
+    await tick();
+
+    expect(g.calls).toHaveLength(1);
+    expect(x.activityCalls).toBe(1);
+    const snap = loader.store.getSnapshot();
+    expect(snap.plan).toMatchObject({ loadKey: key, active: false, coreReady: true });
+    expect(snap.plan.items.map((i) => [i.key, i.stage])).toEqual([
+      ['spaces', 'done'],
+      ['gd-initiatives', 'done'],
+    ]);
+    expect(snap.data?.extras.activity).toBeDefined();
+  });
+
+  it('after a resume only an extra that is still missing is fetched', async () => {
+    const g = fakeGraph();
+    const x = extras();
+    const loader = new DashboardLoader(new DashboardStore(), g.loadGraph, x);
+    const sel = selection(['a']);
+    const key = selectionLoadKey(sel);
+    loader.setSelection(sel, key);
+    g.calls[0].resolve(dataset('a'));
+    await tick();
+    loader.setSelection(sel, '');
+    loader.declare('activity', 'tab:initiatives'); // declared while there is no key
+    await tick();
+    expect(x.activityCalls).toBe(0);
+    loader.setSelection(sel, key);
+    await tick();
+    expect(g.calls).toHaveLength(1);
+    expect(x.activityCalls).toBe(1);
+  });
+
+  it('an extra that failed is not asked for again by re-opening its view — only by retry or refresh', async () => {
+    const g = fakeGraph();
+    const x = extras();
+    x.activity.mockRejectedValue(new Error('feed down'));
+    const loader = new DashboardLoader(new DashboardStore(), g.loadGraph, x);
+    const sel = selection(['a']);
+    loader.setSelection(sel, selectionLoadKey(sel));
+    g.calls[0].resolve(dataset('a'));
+    await tick();
+    loader.declare('activity', 'tab:initiatives');
+    await tick();
+    expect(x.activity).toHaveBeenCalledTimes(1);
+
+    // The view is left and opened again, twice: each mount declares the item again.
+    loader.declare('activity', 'tab:initiatives');
+    loader.declare('activity', 'tab:funnel');
+    await tick();
+    expect(x.activity).toHaveBeenCalledTimes(1);
+    expect(loader.store.getSnapshot().plan.items.find((i) => i.key === 'activity')?.stage).toBe('failed');
+
+    loader.retry('activity');
+    await tick();
+    expect(x.activity).toHaveBeenCalledTimes(2);
+  });
+});

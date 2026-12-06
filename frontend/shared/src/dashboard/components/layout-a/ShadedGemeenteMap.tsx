@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { fetchJsonOnce } from '../../../lib/fetchJsonOnce.js';
 import { useTranslation } from 'react-i18next';
 import { Minus, Plus } from 'lucide-react';
 import type { Map as MlMap, ExpressionSpecification, FilterSpecification } from 'maplibre-gl';
@@ -54,12 +55,8 @@ interface Outlines {
 
 let outlines: Promise<Outlines> | null = null;
 function loadOutlines(): Promise<Outlines> {
-  const json = (r: Response) => {
-    if (!r.ok) throw new Error(`map outline ${r.status}`);
-    return r.json();
-  };
-  outlines ??= Promise.all([fetch('/maps/gemeenten.json').then(json), fetch('/maps/netherlands.geojson').then(json)]).then(
-    ([gem, nl]: [Gem, GeoJSON.FeatureCollection]) => {
+  outlines ??= Promise.all([fetchJsonOnce<Gem>('/maps/gemeenten.json'), fetchJsonOnce<GeoJSON.FeatureCollection>('/maps/netherlands.geojson')]).then(
+    ([gem, nl]) => {
       const centre = new Map<string, [number, number]>();
       const bounds = new Map<string, [number, number, number, number]>();
       for (const f of gem.features) {

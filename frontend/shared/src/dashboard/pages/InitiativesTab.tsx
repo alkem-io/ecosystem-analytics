@@ -39,6 +39,8 @@ type SortKey =
   | 'total'
   | 'tier';
 type SortDir = 'asc' | 'desc';
+/** Groei first, GemeenteDelers after. */
+const KIND_RANK: Record<Kind, number> = { groei: 0, gd: 1 };
 
 /**
  * The same sort keys the column headers expose, in column order — used by the card
@@ -307,8 +309,9 @@ export function InitiativesTab() {
     // rows have no activity) so those rows always sink to the bottom.
     const value = (r: Row): string | number | null => {
       switch (sortKey) {
+        // Groei before GemeenteDelers, not the alphabetical order of the keys.
         case 'type':
-          return r.kind;
+          return KIND_RANK[r.kind];
         case 'gemeentes':
           return r.gemeentes.length;
         case 'members':
@@ -342,6 +345,9 @@ export function InitiativesTab() {
     };
     const dir = sortDir === 'asc' ? 1 : -1;
     const cmp = (a: Row, b: Row) => {
+      // By name — the order the table opens in — the Groei initiatives come first and
+      // GemeenteDelers after them, each by name. Any other column sorts across both.
+      if (sortKey === 'name' && a.kind !== b.kind) return KIND_RANK[a.kind] - KIND_RANK[b.kind];
       const av = value(a);
       const bv = value(b);
       if (av == null && bv == null) return 0;
