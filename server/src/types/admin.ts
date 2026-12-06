@@ -245,8 +245,13 @@ export interface RegistrationPreflight {
   hostProblem: 'NOT_FOUND' | 'NOT_READABLE' | null;
   /** `CREATE_SPACE` on the host account. */
   rights: RegistrationCheck;
-  /** The account's Space entitlements; `limit`/`usage` are `null` when not a counted limit. */
-  entitlement: { status: RegistrationCheck; limit: number | null; usage: number | null };
+  /**
+   * The account's free-Space entitlement — the one Alkemio checks on `createSpace`;
+   * `limit`/`usage` are `null` when not a counted limit.
+   * `override`: the account is over its limit, but the manager is a platform admin and
+   * Alkemio lets those create the Space anyway.
+   */
+  entitlement: { status: RegistrationCheck; limit: number | null; usage: number | null; override: boolean };
   /** The classifications a new initiative gets and whether a template was found for each. */
   classifications: Array<{ label: string; available: boolean }>;
   /** Where the templates come from; `null` when no pack could be read. */

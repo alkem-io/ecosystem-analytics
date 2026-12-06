@@ -118,25 +118,26 @@ test('sidebar order: overviews, information pages, data tables — Ecosystem and
 });
 
 test('Cities table: one row per gemeente, sorted by participation, filterable', async ({ page }) => {
+  // Views stay mounted once opened, so every locator is scoped to the one on screen.
   await boot(page);
   await page.getByRole('tab', { name: 'Gemeenten' }).click();
-  await page.locator('table tbody tr').first().waitFor({ timeout: 20_000 });
+  await page.locator('[data-tab-panel]:not([hidden]) table tbody tr').first().waitFor({ timeout: 20_000 });
 
   // FR-002: each city exactly once.
-  const names = await page.locator('table tbody tr td:first-child').allTextContents();
+  const names = await page.locator('[data-tab-panel]:not([hidden]) table tbody tr td:first-child').allTextContents();
   expect(new Set(names).size).toBe(names.length);
   expect(names.length).toBe(F.dashboard.cityPopulation.participating.length);
 
   // Default sort is initiatives descending.
-  const counts = await page.locator('table tbody tr td:nth-child(4)').allTextContents();
+  const counts = await page.locator('[data-tab-panel]:not([hidden]) table tbody tr td:nth-child(4)').allTextContents();
   const nums = counts.map((c) => Number(c.trim()));
   expect([...nums].sort((a, b) => b - a)).toEqual(nums);
 
   // FR-010/012: a province filter narrows the rows.
-  const before = await page.locator('table tbody tr').count();
-  await page.locator('select').first().selectOption({ index: 1 });
+  const before = await page.locator('[data-tab-panel]:not([hidden]) table tbody tr').count();
+  await page.locator('[data-tab-panel]:not([hidden]) select').first().selectOption({ index: 1 });
   await page.waitForTimeout(200);
-  expect(await page.locator('table tbody tr').count()).toBeLessThan(before);
+  expect(await page.locator('[data-tab-panel]:not([hidden]) table tbody tr').count()).toBeLessThan(before);
 
   await expectNoRawKeys(page, 'Cities');
 });

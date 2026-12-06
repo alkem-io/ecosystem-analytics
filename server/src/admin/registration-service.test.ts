@@ -27,7 +27,7 @@ const auth = { userId: 'u1' } as AuthContext;
 const actor = { userId: 'u1', displayName: 'Manager' };
 const forbidden = () => Object.assign(new Error('forbidden'), { response: { errors: [{ extensions: { code: 'FORBIDDEN' } }] } });
 const ent = (over: Partial<{ isAvailable: boolean; limit: number; usage: number; enabled: boolean }> = {}) => ({
-  type: 'ACCOUNT_SPACE_PLUS',
+  type: 'ACCOUNT_SPACE_FREE',
   dataType: 'LIMIT',
   enabled: true,
   isAvailable: true,
@@ -77,11 +77,26 @@ beforeEach(() => {
 });
 
 describe('entitlementOf', () => {
-  it('reads the Space entitlements only', () => {
+  it('reads the free-Space entitlement only, as Alkemio does on createSpace', () => {
     expect(entitlementOf(null).status).toBe('unknown');
-    expect(entitlementOf([ent()])).toEqual({ status: 'ok', limit: 30, usage: 22 });
+    expect(entitlementOf([{ ...ent(), type: 'ACCOUNT_VIRTUAL_CONTRIBUTOR' }]).status).toBe('unknown');
+    expect(entitlementOf([ent()])).toEqual({ status: 'ok', limit: 30, usage: 22, override: false });
     expect(entitlementOf([ent({ isAvailable: false, usage: 30 })]).status).toBe('no');
-    expect(entitlementOf([{ ...ent(), type: 'ACCOUNT_VIRTUAL_CONTRIBUTOR' }]).status).toBe('no');
+  });
+
+  it('does not add the PLUS and PREMIUM entitlements to it', () => {
+    const got = entitlementOf([
+      ent({ isAvailable: false, limit: 3, usage: 3 }),
+      { ...ent({ limit: 1, usage: 22 }), type: 'ACCOUNT_SPACE_PLUS' },
+      { ...ent({ limit: 0, usage: 0, isAvailable: false }), type: 'ACCOUNT_SPACE_PREMIUM' },
+    ]);
+    expect(got).toEqual({ status: 'no', limit: 3, usage: 3, override: false });
+  });
+
+  it('lets a platform admin past a full account — the limit is soft', () => {
+    const full = [ent({ isAvailable: false, limit: 3, usage: 25 })];
+    expect(entitlementOf(full, true)).toEqual({ status: 'ok', limit: 3, usage: 25, override: true });
+    expect(entitlementOf([ent()], true).override).toBe(false);
   });
 });
 
@@ -103,12 +118,12 @@ describe('registrationPreflight', () => {
     const p = await registrationPreflight(auth, fake());
     expect(p.host).toEqual({ displayName: 'VNG KCI', url: 'https://alkem.io/organization/kci', source: 'included-space' });
     expect(p.rights).toBe('ok');
-    expect(p.entitlement).toEqual({ status: 'ok', limit: 30, usage: 22 });
+    expect(p.entitlement).toEqual({ status: 'ok', limit: 30, usage: 22, override: false });
     expect(p.classifications).toEqual([
       { label: 'NDS-prioriteit', available: true },
       { label: 'VNG 2030 thema', available: false },
       { label: 'Fase', available: true },
-      { label: 'TRL', available: false },
+      { label: 'TRL (Technology Readiness Level)', available: false },
     ]);
     expect(p.pack?.displayName).toBe('VNG classificaties');
     expect(p.canRegister).toBe(true);
@@ -147,7 +162,7 @@ describe('registerInitiative', () => {
         { label: 'NDS-prioriteit', added: true },
         { label: 'VNG 2030 thema', added: false },
         { label: 'Fase', added: true },
-        { label: 'TRL', added: false },
+        { label: 'TRL (Technology Readiness Level)', added: false },
       ],
       inactive: true,
       included: true,

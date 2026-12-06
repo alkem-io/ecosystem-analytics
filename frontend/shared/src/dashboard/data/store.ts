@@ -164,6 +164,25 @@ export class DashboardStore {
     });
   }
 
+  /**
+   * The selection came back to the key whose data is still held (the scope was re-read
+   * and is unchanged, a hub re-resolved to the same Spaces): make that key current again
+   * WITHOUT loading anything. The plan is the finished one that data belongs to.
+   */
+  resume(loadKey: string, items: Array<{ key: LoadItemKey; requester: LoadRequester }>): boolean {
+    if (this.state.data?.loadKey !== loadKey) return false;
+    const now = Date.now();
+    this.set({
+      plan: finalise({
+        loadKey,
+        items: items.map((i) => ({ ...i, stage: 'done' as LoadStage, startedAt: now, finishedAt: now })),
+        active: false,
+        coreReady: true,
+      }),
+    });
+    return true;
+  }
+
   /** Add an item to the current plan (an extra a tab declared). No-op if present. */
   addItem(loadKey: string, key: LoadItemKey, requester: LoadRequester): void {
     if (!this.isCurrent(loadKey)) return;

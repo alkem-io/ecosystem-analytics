@@ -80,6 +80,13 @@ const BASE_TABS: TabKey[] = ['dashboard', 'details', 'initiatives', 'cityDetails
  * At `lg` and up the layout is byte-for-byte what it was: a static column plus a
  * single inline row of tabs.
  */
+/**
+ * Views that are rebuilt on every visit instead of kept mounted: the force-directed graph
+ * and the ecosystem map size themselves to their container when they mount and keep a
+ * simulation running, neither of which a hidden (zero-sized) panel can serve.
+ */
+const REMOUNT_TABS: ReadonlySet<TabKey> = new Set<TabKey>(['graph', 'ecosystem']);
+
 function AppShell() {
   const { t } = useTranslation();
   const cfg = useAppConfig();
@@ -95,6 +102,11 @@ function AppShell() {
     return wanted && known.includes(wanted) ? wanted : 'dashboard';
   });
   const [navOpen, setNavOpen] = useState(false);
+  // Every view opened so far — they stay mounted (see the tab panels below).
+  const [visited, setVisited] = useState<ReadonlySet<TabKey>>(() => new Set([active]));
+  useEffect(() => {
+    setVisited((v) => (v.has(active) ? v : new Set(v).add(active)));
+  }, [active]);
 
   // The Usage Explorer is VNG-only for now (feature 019, FR-003). Dashboards opt in via
   // their AppConfig rather than by forking this shell — Graph stays last either way.
@@ -220,6 +232,39 @@ function AppShell() {
     };
   }, [navOpen]);
 
+  const renderTab = (tab: TabKey) => (
+    <>
+          {tab === 'graph' && (
+            <GraphTab
+              spaceIds={effectiveSpaceIds}
+              includeInitiatives={state.includeInitiatives}
+              showGemeentes={state.showGemeentes}
+              onShowGemeentesChange={setShowGemeentes}
+              refreshNonce={refreshNonce}
+            />
+          )}
+          {tab === 'details' && (
+            <SpaceDetailsTab openSpaceId={openSpaceId} openSpaceSeq={openSpaceSeq} />
+          )}
+          {tab === 'initiatives' && <InitiativesTab />}
+          {tab === 'cityDetails' && (
+            <CityDetailsTab openCityId={openCityId} openCitySeq={openCitySeq} />
+          )}
+          {tab === 'cities' && <CitiesTab />}
+          {tab === 'usage' &&
+            (cfg.layout === 'sidebar' ? (
+              <div className="load-strip-clearance h-full overflow-auto px-4 pt-4 pb-[max(1rem,var(--safe-bottom))] lg:px-7 lg:pt-[22px]">
+                <UsageA />
+              </div>
+            ) : (
+              <UsageExplorerTab />
+            ))}
+          {tab === 'funnel' && <FunnelTab />}
+          {tab === 'ecosystem' && <EcosystemTab />}
+          {tab === 'dashboard' && <DashboardTab />}
+    </>
+  );
+
   const content = (
     <>
       {/* Feature 025: the one progress strip, outside the tab switch so it is the
@@ -236,36 +281,16 @@ function AppShell() {
         {!hasSelectionPanel && scopeNotice ? (
           scopeNotice
         ) : (
-        <ErrorBoundary key={active} label={t(`tabs.${active}`)}>
-          {active === 'graph' && (
-            <GraphTab
-              spaceIds={effectiveSpaceIds}
-              includeInitiatives={state.includeInitiatives}
-              showGemeentes={state.showGemeentes}
-              onShowGemeentesChange={setShowGemeentes}
-              refreshNonce={refreshNonce}
-            />
-          )}
-          {active === 'details' && (
-            <SpaceDetailsTab openSpaceId={openSpaceId} openSpaceSeq={openSpaceSeq} />
-          )}
-          {active === 'initiatives' && <InitiativesTab />}
-          {active === 'cityDetails' && (
-            <CityDetailsTab openCityId={openCityId} openCitySeq={openCitySeq} />
-          )}
-          {active === 'cities' && <CitiesTab />}
-          {active === 'usage' &&
-            (cfg.layout === 'sidebar' ? (
-              <div className="load-strip-clearance h-full overflow-auto px-4 pt-4 pb-[max(1rem,var(--safe-bottom))] lg:px-7 lg:pt-[22px]">
-                <UsageA />
-              </div>
-            ) : (
-              <UsageExplorerTab />
-            ))}
-          {active === 'funnel' && <FunnelTab />}
-          {active === 'ecosystem' && <EcosystemTab />}
-          {active === 'dashboard' && <DashboardTab />}
-        </ErrorBoundary>
+          // A view that has been opened STAYS mounted, hidden, while the viewer is
+          // elsewhere: coming back is instant and finds the view as it was left (its
+          // filters, its scroll, its map). Tearing a view down on every click made each
+          // visit start over — maps re-created, layouts recomputed — which read as a
+          // reload although no data was requested. Only the open view is visible.
+          TABS.filter((tab) => tab === active || (visited.has(tab) && !REMOUNT_TABS.has(tab))).map((tab) => (
+            <div key={tab} hidden={tab !== active} className="h-full min-h-0 min-w-0" data-tab-panel={tab}>
+              <ErrorBoundary label={t(`tabs.${tab}`)}>{renderTab(tab)}</ErrorBoundary>
+            </div>
+          ))
         )}
       </main>
       </div>

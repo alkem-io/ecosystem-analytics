@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { fetchJsonOnce } from '../../../lib/fetchJsonOnce.js';
 import { useTranslation } from 'react-i18next';
 import * as d3 from 'd3';
 import { Minus, Plus } from 'lucide-react';
@@ -40,9 +41,9 @@ let geoPromise: Promise<Geo> | null = null;
 /** Loaded once per page; every map shares it. */
 function loadGeo(): Promise<Geo> {
   geoPromise ??= Promise.all([
-    fetch('/maps/gemeenten.json').then(json),
-    fetch('/maps/netherlands.geojson').then(json),
-  ]).then(([gem, nl]: [GeoJSON.FeatureCollection, GeoJSON.FeatureCollection]) => {
+    fetchJsonOnce<GeoJSON.FeatureCollection>('/maps/gemeenten.json'),
+    fetchJsonOnce<GeoJSON.FeatureCollection>('/maps/netherlands.geojson'),
+  ]).then(([gem, nl]) => {
     const projection = d3.geoMercator().fitWidth(W, gem);
     const path = d3.geoPath(projection);
     const [[, y0], [, y1]] = path.bounds(gem);

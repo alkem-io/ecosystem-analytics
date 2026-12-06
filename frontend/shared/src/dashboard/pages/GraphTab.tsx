@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { fetchJsonOnce } from '../../lib/fetchJsonOnce.js';
 import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import {
@@ -206,8 +207,7 @@ export function GraphTab({
   useEffect(() => {
     let cancelled = false;
     setRegionGeo(null);
-    fetch(resolveMapConfig(mapRegion).url)
-      .then((res) => (res.ok ? res.json() : null))
+    fetchJsonOnce<GeoPermissibleObjects>(resolveMapConfig(mapRegion).url)
       .then((geo) => {
         if (!cancelled && geo) setRegionGeo(geo as GeoPermissibleObjects);
       })

@@ -50,6 +50,8 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
  * Views still being tried out. In the sidebar they sit in a collapsed "Experimenteel"
  * section just above Beheer; in the phone's "Meer" sheet under a heading of that name.
  */
+/** The two tables: they sit under their own "Data" heading in the sidebar. */
+export const DATA_TABS: readonly string[] = ['initiatives', 'cities'];
 export const EXPERIMENTAL_TABS: readonly string[] = ['ecosystem', 'graph'];
 
 function useCanManage() {
@@ -142,7 +144,20 @@ export function SideNav<T extends string>({
         aria-orientation="vertical"
         aria-label={t('tabs.label')}
       >
-        {main.map(tabButton)}
+        {main.filter((tab) => !DATA_TABS.includes(tab)).map(tabButton)}
+        {main.some((tab) => DATA_TABS.includes(tab)) && (
+          <div
+            data-testid="nav-data"
+            className="mt-5 flex flex-col gap-0.5 border-t border-border pt-4"
+          >
+            {/* A section label, not a view: no icon, small caps, so it cannot be read as
+                one more entry in the list above. */}
+            <span className="px-2.5 pb-2 text-[13px] font-bold tracking-[0.12em] text-foreground/60 uppercase">
+              {t('nav.data', { defaultValue: 'Data' })}
+            </span>
+            {main.filter((tab) => DATA_TABS.includes(tab)).map(tabButton)}
+          </div>
+        )}
         <div className="min-h-5 flex-1" />
         {experimental.length > 0 && (
           <>
