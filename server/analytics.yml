@@ -113,7 +113,9 @@ vng:
     phase: "${VNG_CLASSIFICATION_PHASE}:Fase"
     # Technology Readiness Level. Its values are authored in level order (TRL 1 → 9),
     # so it is read exactly like `phase`: the highest selected level wins.
-    trl: "${VNG_CLASSIFICATION_TRL}:TRL"
+    # Named 'TRL (Technology Readiness Level)' in Alkemio — verified on the 23 Groei Spaces
+    # and in the 'VNG KCI Classifications (NL)' pack. The short 'TRL' matched nothing.
+    trl: "${VNG_CLASSIFICATION_TRL}:TRL (Technology Readiness Level)"
   # "Register an initiative" (Beheer → Groei-initiatieven): a Monitor Manager creates a new
   # Space on Alkemio from the admin area, with their OWN sign-in.
   registration:
@@ -156,7 +158,7 @@ govtech:
     # Initiatief, Formalisatie, Beheer — verified on all 22 spaces of the selection.
     phase: "${GOVTECH_CLASSIFICATION_PHASE}:Fase"
     # Technology Readiness Level — same ordered-vocabulary reading as `phase`.
-    trl: "${GOVTECH_CLASSIFICATION_TRL}:TRL"
+    trl: "${GOVTECH_CLASSIFICATION_TRL}:TRL (Technology Readiness Level)"
 
 # Access gate (feature 026-space-access-gate). Each application names the Alkemio
 # Space whose MEMBER role admits a signed-in person (MEMBER + ADMIN = the Manage

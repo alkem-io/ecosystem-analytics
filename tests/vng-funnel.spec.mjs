@@ -401,7 +401,7 @@ test('says it is loading — not "no phase classification" — while the payload
 
   // …and once the payload lands, the funnel draws.
   await booted;
-  await expect(page.locator('main svg').first()).toBeVisible({ timeout: 25_000 });
+  await expect(page.locator('main [data-tab-panel]:not([hidden]) svg').first()).toBeVisible({ timeout: 25_000 });
   await expect(page.getByText('Geen fase-classificatie ingesteld')).toHaveCount(0);
 });
 

@@ -265,7 +265,9 @@ export function RegisterDialog({ onClose, onRegistered }: { onClose: () => void;
                   tone={toneOf(checks.entitlement.status)}
                   testId="register-check-entitlement"
                   title={
-                    checks.entitlement.status === 'ok'
+                    checks.entitlement.override
+                      ? t('admin.register.roomOverride', { defaultValue: 'Het account zit vol, maar jij kunt er toch een Space bij maken' })
+                      : checks.entitlement.status === 'ok'
                       ? t('admin.register.roomOk', { defaultValue: 'Het account heeft ruimte voor een nieuwe Space' })
                       : checks.entitlement.status === 'no'
                         ? t('admin.register.roomNo', { defaultValue: 'Het account heeft geen ruimte meer' })
@@ -273,7 +275,9 @@ export function RegisterDialog({ onClose, onRegistered }: { onClose: () => void;
                   }
                 >
                   {checks.entitlement.limit !== null &&
-                    t('admin.register.roomUsage', { defaultValue: '{{usage}} van {{limit}} Spaces in gebruik.', usage: checks.entitlement.usage, limit: checks.entitlement.limit })}{' '}
+                    t('admin.register.roomUsage', { defaultValue: '{{usage}} van {{limit}} gratis Spaces in gebruik.', usage: checks.entitlement.usage, limit: checks.entitlement.limit })}{' '}
+                  {checks.entitlement.override &&
+                    t('admin.register.roomOverrideHint', { defaultValue: 'Als platformbeheerder mag je over de limiet van het account heen.' })}
                   {checks.entitlement.status === 'no' &&
                     t('admin.register.roomNoHint', { defaultValue: 'Het abonnement van het account moet worden uitgebreid voordat er een Space bij kan.' })}
                   {checks.entitlement.status === 'unknown' && t('admin.register.unknownHint', { defaultValue: 'Je kunt het proberen; Alkemio beslist bij het aanmaken.' })}

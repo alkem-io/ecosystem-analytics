@@ -856,7 +856,7 @@
       "roomOk": "Het account heeft ruimte voor een nieuwe Space",
       "roomNo": "Het account heeft geen ruimte meer",
       "roomUnknown": "De ruimte in het account kon niet worden vastgesteld",
-      "roomUsage": "{{usage}} van {{limit}} Spaces in gebruik.",
+      "roomUsage": "{{usage}} van {{limit}} gratis Spaces in gebruik.",
       "roomNoHint": "Het abonnement van het account moet worden uitgebreid voordat er een Space bij kan.",
       "classOk": "Krijgt dezelfde classificaties als de andere initiatieven",
       "classMissing": "Niet voor elke classificatie is een sjabloon gevonden",
@@ -889,7 +889,9 @@
       "stepIncluded": "Toegevoegd aan de monitor, nog niet zichtbaar",
       "stepIncludedHint": "Zet \"Zichtbaar\" aan in de tabel zodra het initiatief in de monitor mag verschijnen.",
       "stepNotIncluded": "Niet toegevoegd aan de monitor",
-      "stepNotIncludedHint": "Voeg de Space toe met \"Space toevoegen\"."
+      "stepNotIncludedHint": "Voeg de Space toe met \"Space toevoegen\".",
+      "roomOverride": "Het account zit vol, maar jij kunt er toch een Space bij maken",
+      "roomOverrideHint": "Als platformbeheerder mag je over de limiet van het account heen."
     }
   },
   "header": {
@@ -925,7 +927,8 @@
     "more": "Meer",
     "close": "Sluiten",
     "poweredBy": "Mogelijk gemaakt door",
-    "experimental": "Experimenteel"
+    "experimental": "Experimenteel",
+    "data": "Data"
   },
   "switcher": {
     "breadcrumb": "Kruimelpad",

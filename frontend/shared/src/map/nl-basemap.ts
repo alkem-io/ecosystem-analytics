@@ -1,4 +1,5 @@
 import * as d3 from 'd3';
+import { fetchJsonOnce } from '../lib/fetchJsonOnce.js';
 import { geoMercator, geoPath, type GeoPermissibleObjects } from 'd3-geo';
 import { resolveMapConfig, type GraphMapRegion } from './mapConfig.js';
 import { createBasemap, type BasemapHandle } from './basemap.js';
@@ -195,11 +196,8 @@ export function renderNlBasemap({
     onBasemapFallback?.('no container element for the basemap canvas');
   }
 
-  fetch(mapCfg.url)
-    .then((res) => {
-      if (!res.ok) throw new Error('Map not found');
-      return res.json();
-    })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  fetchJsonOnce<any>(mapCfg.url)
     .then((geojson) => {
       onGeoJson?.(geojson as GeoPermissibleObjects);
 

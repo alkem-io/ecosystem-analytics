@@ -33,6 +33,8 @@ interface Declared {
   ids: Set<string>;
   /** loadKey the item was last requested for. */
   requestedFor: string | null;
+  /** loadKey the item last FAILED for: it is not re-requested on its own (Retry / refresh do). */
+  failedFor: string | null;
   inFlight: boolean;
 }
 
@@ -71,7 +73,23 @@ export class DashboardLoader {
     const have = this.store.getSnapshot().data?.loadKey === loadKey;
     if (loadKey === this.loadKey && (live || have || !loadKey)) return;
     this.loadKey = loadKey;
+    // Back at the key whose data is still on screen — the key was dropped for a moment
+    // (the scope or hub was re-read) and came back unchanged. Nothing is missing, so
+    // nothing is loaded: the plan is restored and only extras not yet held are fetched.
+    if (have && this.store.resume(loadKey, this.coreItems())) {
+      this.abort?.abort();
+      this.abort = null;
+      for (const decl of this.declared.values()) decl.inFlight = false;
+      for (const key of this.declared.keys()) this.runExtra(key, false);
+      return;
+    }
     this.runCore(false);
+  }
+
+  private coreItems(): Array<{ key: LoadItemKey; requester: LoadRequester }> {
+    const items: Array<{ key: LoadItemKey; requester: LoadRequester }> = [{ key: 'spaces', requester: 'core' }];
+    if (this.selection?.includeInitiatives) items.push({ key: 'gd-initiatives', requester: 'option:gd' });
+    return items;
   }
 
   /** Force-refresh the current key (FR-014). */
@@ -87,7 +105,10 @@ export class DashboardLoader {
       return;
     }
     const decl = this.declared.get(item);
-    if (decl) decl.requestedFor = null;
+    if (decl) {
+      decl.requestedFor = null;
+      decl.failedFor = null;
+    }
     this.runExtra(item, false, true);
   }
 
@@ -95,7 +116,7 @@ export class DashboardLoader {
   declare(item: LoadItemKey, requester: LoadRequester, ids?: string[]): void {
     let decl = this.declared.get(item);
     if (!decl) {
-      decl = { requester, ids: new Set(), requestedFor: null, inFlight: false };
+      decl = { requester, ids: new Set(), requestedFor: null, failedFor: null, inFlight: false };
       this.declared.set(item, decl);
     }
     let newIds = false;
@@ -105,7 +126,10 @@ export class DashboardLoader {
         newIds = true;
       }
     }
-    if (newIds) decl.requestedFor = null;
+    if (newIds) {
+      decl.requestedFor = null;
+      decl.failedFor = null;
+    }
     // No-op unless the core data for the current key is here; otherwise runCore's
     // completion runs every declared extra.
     this.runExtra(item, false);
@@ -127,12 +151,11 @@ export class DashboardLoader {
     }
     const controller = new AbortController();
     this.abort = controller;
-    const items: Array<{ key: LoadItemKey; requester: LoadRequester }> = [
-      { key: 'spaces', requester: 'core' },
-    ];
-    if (sel.includeInitiatives) items.push({ key: 'gd-initiatives', requester: 'option:gd' });
-    this.store.beginLoad(loadKey, items);
-    for (const decl of this.declared.values()) decl.inFlight = false;
+    this.store.beginLoad(loadKey, this.coreItems());
+    for (const decl of this.declared.values()) {
+      decl.inFlight = false;
+      decl.failedFor = null; // a new core load is a fresh start for every extra
+    }
 
     this.loadGraph(
       {
@@ -166,6 +189,9 @@ export class DashboardLoader {
     if (!loadKey || snap.data?.loadKey !== loadKey) return; // core not here yet
     const decl = this.declared.get(key);
     if (!decl || decl.inFlight) return;
+    // It failed for this very data: opening the view again does not ask again by itself
+    // (that turned every visit into a request). The strip's Retry and Refresh do.
+    if (!force && !retry && decl.failedFor === loadKey) return;
     const loaded = snap.data.extras[key as keyof LoadedExtras] !== undefined;
     if (!force && decl.requestedFor === loadKey && loaded) return;
     // Carried over from the previous data (`carriedExtras`: same Spaces, only the
@@ -183,8 +209,14 @@ export class DashboardLoader {
     this.store.addItem(loadKey, key, decl.requester);
     this.store.markItem(loadKey, key, 'loading');
     fetch(decl, force)
-      .then((value) => this.store.setExtra(loadKey, key as keyof LoadedExtras, value))
-      .catch((err) => this.store.failItem(loadKey, key, failureOf(err, `load.failed.${key}`)))
+      .then((value) => {
+        decl.failedFor = null;
+        this.store.setExtra(loadKey, key as keyof LoadedExtras, value);
+      })
+      .catch((err) => {
+        decl.failedFor = loadKey;
+        this.store.failItem(loadKey, key, failureOf(err, `load.failed.${key}`));
+      })
       .finally(() => {
         decl.inFlight = false;
       });
