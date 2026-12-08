@@ -5,7 +5,7 @@ import { cn, useAppConfig, useIsCompact } from '@ea/shared';
 import type { GraphDataset, GraphNode } from '@server/types/graph.js';
 import type { CityRow } from '../../utils/cities.js';
 import type { InitiativeRow } from '../../utils/initiatives.js';
-import { Card, TipProvider, useTip } from './primitives.js';
+import { Card, TipProvider, cloudInk, useTip } from './primitives.js';
 import { shortCat } from './charts.js';
 import { InitiativeMap } from '../InitiativeMap.js';
 import { Switcher } from './Switcher.js';
@@ -21,7 +21,7 @@ export function tally(lists: string[][]): [string, number][] {
   for (const l of lists) for (const v of new Set(l)) m.set(v, (m.get(v) ?? 0) + 1);
   return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nl'));
 }
-const ink = (t: number) => `color-mix(in srgb, #1d384a ${Math.round(45 + t * 55)}%, #8496a8)`;
+const ink = cloudInk;
 
 /**
  * A compact word cloud for one table row: the gemeente's top terms, a little larger and

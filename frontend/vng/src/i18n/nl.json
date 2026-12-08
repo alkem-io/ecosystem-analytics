@@ -479,7 +479,10 @@
       "filterAll": "Alle",
       "filterCount": "{{count}} gekozen",
       "filterHint": "Niets gekozen = alles telt mee",
-      "filterClear": "Wissen"
+      "filterClear": "Wissen",
+      "cloud": "Woordwolk",
+      "cloudNone": "Geen",
+      "cloudHint": "De woordwolk die je ziet als je een gemeente op de kaart aanwijst"
     }
   },
   "handelen": {
