@@ -16,6 +16,7 @@ const GROEI = 'var(--series-groei)';
 const GD = 'var(--series-gd)';
 const plain = (n: string) => n.replace(/^gemeente\s+/i, '');
 type Show = 'all' | 'groei' | 'gd';
+type CloudKind = 'none' | 'nds' | 'vng2030';
 /** The filter entry for initiatives that carry no value of a classification. */
 const NONE = '\u0000none';
 const fold = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -58,6 +59,8 @@ export function UsageA() {
   // Which classification values count. Empty = all of them (no filter).
   const [ndsPick, setNdsPick] = useState<string[]>([]);
   const [vngPick, setVngPick] = useState<string[]>([]);
+  // Which word cloud the map's popup carries for a gemeente.
+  const [cloudKind, setCloudKind] = useState<CloudKind>('nds');
   // The initiative picked in the list: its gemeenten are marked on the map. The page stays.
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [inView, setInView] = useState<Set<string>>(new Set());
@@ -203,6 +206,7 @@ export function UsageA() {
     setPickedId(null);
     setQuery('');
     setNdsPick([]);
+    setCloudKind('nds');
     setVngPick([]);
     setResetKey((k) => k + 1);
   };
@@ -365,6 +369,20 @@ export function UsageA() {
                 ))}
               </select>
             </label>
+            <label className={cn('flex items-center gap-2 text-[13px] text-muted-foreground', compact && 'flex-1')}>
+              {t('usageExplorer.a.cloud', { defaultValue: 'Woordwolk' })}
+              <select
+                value={cloudKind}
+                onChange={(e) => setCloudKind(e.target.value as CloudKind)}
+                data-testid="usage-cloud"
+                title={t('usageExplorer.a.cloudHint', { defaultValue: 'De woordwolk die je ziet als je een gemeente op de kaart aanwijst' })}
+                className={cn('h-[34px] rounded-md border border-border bg-card px-2 text-[13px] text-foreground', compact && 'h-11 flex-1 text-[15px]')}
+              >
+                <option value="nds">{t('dashboard.a.ndsPriority', { defaultValue: 'NDS-prioriteit' })}</option>
+                <option value="vng2030">{t('citiesTab.colVng2030', { defaultValue: 'VNG 2030' })}</option>
+                <option value="none">{t('usageExplorer.a.cloudNone', { defaultValue: 'Geen' })}</option>
+              </select>
+            </label>
             <button type="button" onClick={reset} className={cn('inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-[#cbd5e1] bg-card px-3 text-[13px] font-medium hover:bg-muted', compact && 'h-11')}>
               <RotateCcw className="h-[15px] w-[15px]" aria-hidden />
               {t('usageExplorer.a.reset', { defaultValue: 'Weergave herstellen' })}
@@ -419,6 +437,13 @@ export function UsageA() {
                       ...(state.includeInitiatives ? ([[t('dashboard.gemeenteDelers', { defaultValue: 'GemeenteDelers' }), c?.gdCount ?? 0]] as [string, number][]) : []),
                       [t('dashboard.a.inhabitants', { defaultValue: 'Inwoners' }), c?.population?.toLocaleString('nl-NL') ?? '—'],
                     ],
+                    cloud:
+                      c && cloudKind !== 'none'
+                        ? {
+                            heading: cloudKind === 'nds' ? t('dashboard.a.ndsPriority', { defaultValue: 'NDS-prioriteit' }) : t('citiesTab.colVng2030', { defaultValue: 'VNG 2030' }),
+                            terms: tally(c.initiatives.filter(keepInit).map((i) => i[cloudKind])),
+                          }
+                        : null,
                   };
                 }}
                 onClick={(code) => setFocus((f) => (f === code ? null : code))}

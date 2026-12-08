@@ -479,7 +479,10 @@
       "filterAll": "All",
       "filterCount": "{{count}} chosen",
       "filterHint": "Nothing chosen = everything counts",
-      "filterClear": "Clear"
+      "filterClear": "Clear",
+      "cloud": "Word cloud",
+      "cloudNone": "None",
+      "cloudHint": "The word cloud shown when you point at a gemeente on the map"
     }
   },
   "handelen": {
