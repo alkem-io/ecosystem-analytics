@@ -34,7 +34,13 @@ export interface TipContent {
   rows?: [string, string | number][];
   lines?: string[];
   names?: TipNames[];
+  /** A small word cloud under the rows: terms with a count, most frequent first. */
+  cloud?: { heading: string; terms: [string, number][] } | null;
 }
+
+/** Word-cloud ink: darker the nearer `t` (0–1) is to the most frequent term. */
+export const cloudInk = (t: number) => `color-mix(in srgb, #1d384a ${Math.round(45 + t * 55)}%, #8496a8)`;
+const TIP_CLOUD_MAX = 7;
 
 interface TipApi {
   show: (e: ReactMouseEvent | MouseEvent, content: TipContent) => void;
@@ -156,7 +162,37 @@ function TipBody({ c }: { c: TipContent }) {
           )}
         </div>
       ))}
+      {c.cloud && c.cloud.terms.length > 0 && <TipCloud heading={c.cloud.heading} terms={c.cloud.terms} />}
     </>
+  );
+}
+
+/**
+ * The tooltip's word cloud: the same reading as `TermCloud` (larger and darker = carried by
+ * more initiatives, the most frequent in the middle), but static — a tooltip cannot be
+ * hovered — and capped so the popup stays a popup.
+ */
+function TipCloud({ heading, terms }: { heading: string; terms: [string, number][] }) {
+  const top = terms.slice(0, TIP_CLOUD_MAX);
+  const hi = top[0][1];
+  const lo = top[top.length - 1][1];
+  const arranged: [string, number][] = [];
+  top.forEach((x, i) => (i % 2 ? arranged.unshift(x) : arranged.push(x)));
+  return (
+    <div className="mt-2 border-t border-border pt-2" data-testid="tip-cloud">
+      <div className="mb-1 text-[10.5px] font-semibold tracking-[0.05em] text-muted-foreground uppercase">{heading}</div>
+      <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-0.5 text-center leading-tight">
+        {arranged.map(([v, n]) => {
+          const k = hi === lo ? 0.5 : Math.sqrt((n - lo) / (hi - lo));
+          return (
+            <span key={v} style={{ fontSize: `${11 + k * 5}px`, color: cloudInk(k), fontWeight: k > 0.55 ? 650 : 500 }}>
+              {v}
+            </span>
+          );
+        })}
+        {terms.length > top.length && <span className="text-[11px]">+{terms.length - top.length}</span>}
+      </div>
+    </div>
   );
 }
 
