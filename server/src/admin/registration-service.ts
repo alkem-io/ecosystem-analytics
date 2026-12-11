@@ -1,6 +1,6 @@
 import type { AuthContext } from '../auth/middleware.js';
 import { createAlkemioSdk, isAlkemioAuthError } from '../graphql/client.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 import { loadConfig } from '../config.js';
 import { getLogger } from '../logging/logger.js';
 import {
@@ -34,16 +34,16 @@ import { AdminRequestError } from './space-search-service.js';
 
 export type RegistrationSdk = Pick<
   Sdk,
-  | 'RegistrationHostBySpace'
-  | 'RegistrationOrganizationId'
-  | 'RegistrationHostByOrganization'
-  | 'RegistrationEntitlements'
-  | 'RegistrationPackId'
-  | 'RegistrationPack'
-  | 'RegistrationAccountPacks'
-  | 'RegisterInitiativeSpace'
-  | 'RegisterInitiativeClassification'
-  | 'RegisterInitiativeInactive'
+  | 'spaceHostAccount'
+  | 'organizationIdByHandle'
+  | 'organizationAccount'
+  | 'accountEntitlements'
+  | 'packIdByHandle'
+  | 'packById'
+  | 'accountPacks'
+  | 'createSpace'
+  | 'addClassification'
+  | 'deactivateSpace'
 >;
 
 const sdkFor = (auth: AuthContext): Promise<RegistrationSdk> => createAlkemioSdk(auth);
@@ -92,16 +92,16 @@ async function resolveHost(
 ): Promise<{ host: Host | null; problem: RegistrationPreflight['hostProblem'] }> {
   const orgNameId = loadConfig().dashboards.vng.registration.hostOrganizationNameId;
   if (orgNameId) {
-    const id = await soft(async () => (await sdk.RegistrationOrganizationId({ nameId: orgNameId })).data.lookupByName.organization);
+    const id = await soft(async () => (await sdk.organizationIdByHandle({ nameId: orgNameId })).data.lookupByName.organization);
     if (!id.value) return { host: null, problem: id.refused ? 'NOT_READABLE' : 'NOT_FOUND' };
-    const org = await soft(async () => (await sdk.RegistrationHostByOrganization({ id: id.value as string })).data.lookup.organization);
+    const org = await soft(async () => (await sdk.organizationAccount({ id: id.value as string })).data.lookup.organization);
     const account = org.value?.account as RawAccount | null | undefined;
     if (!account) return { host: null, problem: org.failed && !org.refused ? 'NOT_FOUND' : 'NOT_READABLE' };
     return { host: { account, source: 'configured' }, problem: null };
   }
   let refused = false;
   for (const row of getIncludedSpaces()) {
-    const space = await soft(async () => (await sdk.RegistrationHostBySpace({ nameId: row.nameId })).data.lookupByName.space);
+    const space = await soft(async () => (await sdk.spaceHostAccount({ nameId: row.nameId })).data.lookupByName.space);
     const account = space.value?.account as RawAccount | null | undefined;
     if (account) return { host: { account, source: 'included-space' }, problem: null };
     // A Space the manager can read but whose account they cannot: say so, do not guess on.
@@ -147,13 +147,13 @@ async function resolveTemplates(
   const packNameId = loadConfig().dashboards.vng.registration.classificationPackNameId;
   let packs: RawPack[] = [];
   if (packNameId) {
-    const id = await soft(async () => (await sdk.RegistrationPackId({ nameId: packNameId })).data.lookupByName.innovationPack);
+    const id = await soft(async () => (await sdk.packIdByHandle({ nameId: packNameId })).data.lookupByName.innovationPack);
     if (id.value) {
-      const pack = await soft(async () => (await sdk.RegistrationPack({ id: id.value as string })).data.lookup.innovationPack);
+      const pack = await soft(async () => (await sdk.packById({ id: id.value as string })).data.lookup.innovationPack);
       if (pack.value) packs = [pack.value as RawPack];
     }
   } else {
-    const own = await soft(async () => (await sdk.RegistrationAccountPacks({ accountId })).data.lookup.account?.innovationPacks);
+    const own = await soft(async () => (await sdk.accountPacks({ accountId })).data.lookup.account?.innovationPacks);
     packs = (own.value ?? []) as RawPack[];
   }
   const expected = expectedClassifications();
@@ -205,7 +205,7 @@ async function readiness(sdk: RegistrationSdk): Promise<Readiness> {
   const privileges = account.authorization?.myPrivileges;
   const rights: RegistrationCheck = !privileges ? 'unknown' : privileges.includes('CREATE_SPACE') ? 'ok' : 'no';
   const [license, templates] = await Promise.all([
-    soft(async () => (await sdk.RegistrationEntitlements({ accountId: account.id })).data.lookup.account?.license.entitlements),
+    soft(async () => (await sdk.accountEntitlements({ accountId: account.id })).data.lookup.account?.license.entitlements),
     resolveTemplates(sdk, account.id),
   ]);
   const entitlement = entitlementOf(license.value, privileges?.includes('PLATFORM_ADMIN') ?? false);
@@ -293,7 +293,7 @@ export async function registerInitiative(
   let created;
   try {
     created = (
-      await client.RegisterInitiativeSpace({
+      await client.createSpace({
         spaceData: {
           accountID: accountId,
           about: {
@@ -321,12 +321,12 @@ export async function registerInitiative(
   for (const { label } of preflight.classifications) {
     const templateId = templateOf.get(label);
     const added = templateId
-      ? await soft(() => client.RegisterInitiativeClassification({ spaceId: created.id, templateId, displayLabel: label }))
+      ? await soft(() => client.addClassification({ spaceId: created.id, templateId, displayLabel: label }))
       : { failed: true };
     classifications.push({ label, added: !added.failed });
   }
 
-  const inactive = await soft(async () => (await client.RegisterInitiativeInactive({ spaceId: created.id })).data.adminUpdateSpaceVisibility.visibility);
+  const inactive = await soft(async () => (await client.deactivateSpace({ spaceId: created.id })).data.adminUpdateSpaceVisibility.visibility);
   const isInactive = inactive.value === 'INACTIVE';
   if (!isInactive) {
     log.warn(`registration: Space ${created.nameID} could NOT be set INACTIVE (${inactive.refused ? 'refused' : 'failed'}) — it is ACTIVE`, { context: 'Admin' });

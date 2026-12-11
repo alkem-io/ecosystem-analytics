@@ -56,11 +56,9 @@ describe('GET /api/auth/access/spaces', () => {
 
   it('uses the probe’s public name once it is known', async () => {
     const sdk = {
-      accessGateProbeL0: async () => ({
+      spaceMembership: async () => ({
         data: {
-          lookupByName: {
-            space: { id: 'x', about: { profile: { displayName: 'Programma Groei', url: 'https://alkem.io/programmagroei' } } },
-          },
+          space: { id: 'x', about: { profile: { displayName: 'Programma Groei', url: 'https://alkem.io/programmagroei' } } },
         },
       }),
     } as unknown as ProbeSdk;

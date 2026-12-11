@@ -1,0 +1,438 @@
+# --- Spaces ---------------------------------------------------------------------------
+
+# A URL path (`/<handle>`, `/<handle>/challenges/<sub>`, `/organization/<handle>`,
+# `/hub/<handle>`, `/innovation-packs/<handle>`) to its node. `state` tells "does not
+# exist" from "exists, not for you".
+query NextResolveId($url: String!) {
+  resolve(url: $url) {
+    state
+    node {
+      id
+      entityType
+    }
+  }
+}
+
+query NextSpaceByUrl($url: String!) {
+  resolve(url: $url) {
+    state
+    node {
+      id
+      entityType
+      ... on Space {
+        ...NextSpaceTree
+      }
+    }
+  }
+}
+
+query NextSpaceById($id: UUID!) {
+  node(id: $id) {
+    id
+    entityType
+    ... on Space {
+      ...NextSpaceTree
+    }
+  }
+}
+
+# The viewer's own roles on a Space (the access gate), plus its public face (the probe).
+query NextSpaceGate($url: String!) {
+  resolve(url: $url) {
+    state
+    node {
+      id
+      entityType
+      ... on Space {
+        url
+        about {
+          displayName
+        }
+        membership {
+          roles
+        }
+      }
+    }
+  }
+}
+
+query NextSpaceLeads($url: String!) {
+  resolve(url: $url) {
+    state
+    node {
+      id
+      entityType
+      ... on Space {
+        url
+        about {
+          displayName
+        }
+        leads {
+          id
+          actorType
+          url
+          about {
+            displayName
+            visuals: facets(namespace: "profile") {
+              name
+              value
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+# The Spaces the viewer is a member of (top level only).
+query NextMySpaces($first: Int!, $after: String) {
+  spaces(filter: { membership: true, depths: [0] }, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        ...NextSpaceTree
+        leads {
+          id
+          actorType
+        }
+      }
+    }
+  }
+}
+
+# --- Roles ----------------------------------------------------------------------------
+
+# Every role holder of one Space, with their roles. One page is at most 500 rows.
+query NextMembers($resource: UUID!, $first: Int!, $after: String) {
+  members(resource: $resource, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        roles
+        actor {
+          ...NextActorCore
+        }
+      }
+    }
+  }
+}
+
+# --- Actors ---------------------------------------------------------------------------
+
+query NextViewer {
+  viewer {
+    id
+    platformPrivileges
+    session {
+      authenticated
+    }
+    actor {
+      id
+      actorType
+      url
+      about {
+        displayName
+        location
+        visuals: facets(namespace: "profile") {
+          name
+          value
+        }
+      }
+      ... on User {
+        handle
+        email
+      }
+    }
+  }
+}
+
+query NextActorsByIds($ids: [UUID!]!, $first: Int!, $after: String) {
+  actors(filter: { ids: $ids }, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        ...NextActorCore
+      }
+    }
+  }
+}
+
+query NextOrganizations($first: Int!, $after: String, $terms: String) {
+  actors(filter: { types: ["organization"], terms: $terms }, first: $first, after: $after) {
+    totalCount
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        id
+        actorType
+        url
+        about {
+          displayName
+          location
+        }
+        ... on Organization {
+          handle
+        }
+      }
+    }
+  }
+}
+
+query NextOrganization($id: UUID!) {
+  node(id: $id) {
+    id
+    entityType
+    ... on Organization {
+      handle
+      url
+      website
+      contactEmail
+      tags
+      about {
+        displayName
+        tagline
+        description
+        location
+        visuals: facets(namespace: "profile") {
+          name
+          value
+        }
+      }
+      links {
+        role
+        uri
+        title
+        description
+      }
+      owners {
+        id
+        about {
+          displayName
+        }
+      }
+      associates {
+        id
+      }
+    }
+  }
+}
+
+# --- Activity -------------------------------------------------------------------------
+
+# The activity of a top-level Space and everything under it, newest first.
+query NextSpaceActivity($space: UUID!, $types: [String!], $first: Int!, $after: String) {
+  spaceActivity(space: $space, types: $types, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        id
+        type
+        createdAt
+        payload
+        actor {
+          id
+          actorType
+        }
+        space {
+          id
+        }
+      }
+    }
+  }
+}
+
+# --- Innovation hubs ------------------------------------------------------------------
+
+query NextHubs($first: Int!, $after: String) {
+  library(filter: { itemType: INNOVATION_HUB }, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        id
+        entityType
+        ... on InnovationHub {
+          ...NextHub
+        }
+      }
+    }
+  }
+}
+
+query NextHubById($id: UUID!) {
+  node(id: $id) {
+    id
+    entityType
+    ... on InnovationHub {
+      ...NextHub
+    }
+  }
+}
+
+# --- Search ---------------------------------------------------------------------------
+
+query NextSearchSpaces($terms: [String!]!) {
+  search(input: { terms: $terms, types: [SPACE], size: 8 }) {
+    category
+    hits {
+      node {
+        id
+        entityType
+        ... on Space {
+          handle
+          url
+          depth
+          about {
+            displayName
+          }
+        }
+      }
+    }
+  }
+}
+
+# --- GemeenteDelers -------------------------------------------------------------------
+
+query NextGdSpace($url: String!) {
+  resolve(url: $url) {
+    state
+    node {
+      id
+      entityType
+      ... on Space {
+        handle
+        can {
+          read
+        }
+        subspaces(first: 200) {
+          id
+          handle
+          url
+          tags
+          about {
+            displayName
+            description
+          }
+          classifications {
+            ...NextClassification
+          }
+        }
+      }
+    }
+  }
+}
+
+# LEGACY-GD-POSTS: the Knowledge-Base posts of the GD Space (the legacy "callouts").
+query NextSpacePosts($space: UUID!, $first: Int!, $after: String) {
+  spacePosts(space: $space, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        id
+        handle
+        tags
+        about {
+          displayName
+          description
+        }
+      }
+    }
+  }
+}
+
+# --- Registration ---------------------------------------------------------------------
+
+query NextSpaceHost($url: String!) {
+  resolve(url: $url) {
+    state
+    node {
+      id
+      entityType
+      ... on Space {
+        host {
+          id
+          url
+          about {
+            displayName
+          }
+          account {
+            ...NextAccount
+          }
+        }
+      }
+    }
+  }
+}
+
+query NextActorAccount($id: UUID!) {
+  node(id: $id) {
+    id
+    entityType
+    ... on Organization {
+      url
+      about {
+        displayName
+      }
+      account {
+        ...NextAccount
+      }
+    }
+  }
+}
+
+query NextPackById($id: UUID!) {
+  node(id: $id) {
+    id
+    entityType
+    ... on InnovationPack {
+      url
+      about {
+        displayName
+      }
+    }
+  }
+}
+
+query NextClassificationTemplates($scope: UUID!) {
+  templates(scope: $scope, kind: CLASSIFICATION) {
+    id
+    about {
+      displayName
+    }
+  }
+}
+
+# `Space.subspaces` has no cursor and serves at most 200; a Space with more is paged here.
+query NextSubspaces($parent: UUID!, $first: Int!, $after: String) {
+  spaces(filter: { parent: $parent }, first: $first, after: $after) {
+    pageInfo {
+      hasNextPage
+      endCursor
+    }
+    edges {
+      node {
+        ...NextSpaceCore
+      }
+    }
+  }
+}

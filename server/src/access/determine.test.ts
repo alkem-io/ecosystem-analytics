@@ -19,17 +19,7 @@ const gate = (roles: string[] | undefined) => ({
 /** A fake SDK whose three queries resolve the given gate node at every depth. */
 function sdkResolving(node: ReturnType<typeof gate> | null | undefined): GateSdk {
   return {
-    accessGateL0: vi.fn(async () => ({ data: { lookupByName: { space: node } } })),
-    accessGateL1: vi.fn(async () => ({
-      data: { lookupByName: { space: { id: 'l0', subspaceByNameID: node } } },
-    })),
-    accessGateL2: vi.fn(async () => ({
-      data: {
-        lookupByName: {
-          space: { id: 'l0', subspaceByNameID: { id: 'l1', subspaceByNameID: node } },
-        },
-      },
-    })),
+    spaceMembership: vi.fn(async () => ({ data: { space: node } })),
   } as unknown as GateSdk;
 }
 
@@ -38,7 +28,7 @@ function sdkRejecting(err: unknown): GateSdk {
   const fail = vi.fn(async () => {
     throw err;
   });
-  return { accessGateL0: fail, accessGateL1: fail, accessGateL2: fail } as unknown as GateSdk;
+  return { spaceMembership: fail } as unknown as GateSdk;
 }
 
 /** The shape graphql-request's ClientError carries. */
@@ -69,12 +59,11 @@ describe('determineLevel — roles returned', () => {
     await run(sdk, L0);
     await run(sdk, L1);
     await run(sdk, L2);
-    expect(sdk.accessGateL0).toHaveBeenCalledWith({ space: 'programmagroei' });
-    expect(sdk.accessGateL1).toHaveBeenCalledWith({
-      space: 'programmagroei',
-      sub: 'landelijkinnovatiemonitor',
+    expect(sdk.spaceMembership).toHaveBeenCalledWith({ path: ['programmagroei'] });
+    expect(sdk.spaceMembership).toHaveBeenCalledWith({
+      path: ['programmagroei', 'landelijkinnovatiemonitor'],
     });
-    expect(sdk.accessGateL2).toHaveBeenCalledWith({ space: 'a1', sub: 'b2', subsub: 'c3' });
+    expect(sdk.spaceMembership).toHaveBeenCalledWith({ path: ['a1', 'b2', 'c3'] });
   });
 });
 
@@ -151,10 +140,10 @@ describe('determineLevel — two sets (feature 027, research R1)', () => {
   /** An L0-only SDK answering per Space nameID. */
   function sdkBySpace(answers: Record<string, Answer>): GateSdk {
     return {
-      accessGateL0: vi.fn(async ({ space }: { space: string }) => {
+      spaceMembership: vi.fn(async ({ path: [space] }: { path: string[] }) => {
         const a = answers[space];
         if (a instanceof Error) throw a;
-        return { data: { lookupByName: { space: a ? gate(a) : null } } };
+        return { data: { space: a ? gate(a) : null } };
       }),
     } as unknown as GateSdk;
   }
@@ -168,7 +157,7 @@ describe('determineLevel — two sets (feature 027, research R1)', () => {
   it('asks once per distinct Space, even when it is in both sets', async () => {
     const sdk = sdkBySpace({ viewers: ['MEMBER'], admins: [] });
     await decide(sdk, { viewers: [V, A], admins: [A] });
-    expect(sdk.accessGateL0).toHaveBeenCalledTimes(2);
+    expect(sdk.spaceMembership).toHaveBeenCalledTimes(2);
   });
 
   it('is manage with ADMIN on an admin Space and nothing on the viewer Space', async () => {

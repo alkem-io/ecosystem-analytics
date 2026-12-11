@@ -112,9 +112,7 @@ describe('decide', () => {
 
   it('passes what the probe learnt about the gate to the check', async () => {
     const sdk = {
-      accessGateProbeL1: async () => ({
-        data: { lookupByName: { space: { id: 'l0', subspaceByNameID: null } } },
-      }),
+      spaceMembership: async () => ({ data: { space: null } }),
     } as unknown as ProbeSdk;
     await probeGate(LIM, '', { sdk, alkemioServerUrl: 'https://alkem.io' });
     determine.mockResolvedValue('unverified');

@@ -84,7 +84,7 @@ async function actorOf(req: Request): Promise<Actor> {
   if (!displayName) {
     try {
       const sdk = await createAlkemioSdk(auth);
-      displayName = (await sdk.me()).data.me.user?.profile?.displayName || null;
+      displayName = (await sdk.viewer()).data.me.user?.profile?.displayName || null;
     } catch (err) {
       if (isAlkemioAuthError(err)) throw err;
     }

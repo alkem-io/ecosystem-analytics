@@ -38,7 +38,7 @@ export async function searchSpaces(auth: AuthContext, q: string, sdk?: AdminSdk)
   const asNameId = terms.length === 1 && /^[a-z0-9][a-z0-9-]+$/i.test(text) ? text.toLowerCase() : null;
   const needle = text.toLowerCase();
   const [res, direct, own] = await Promise.all([
-    client.AdminSpaceSearch({ terms }),
+    client.searchSpaces({ terms }),
     asNameId
       ? lookupSpaceByName(client, asNameId).catch((err: unknown) => {
           if (isAlkemioAuthError(err)) throw err;

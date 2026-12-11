@@ -20,7 +20,7 @@
  * See specs/019-usage-explorer/contracts/api-gemeente-locations.md and research.md R1/R2.
  */
 import { createAlkemioSdk } from '../graphql/client.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 import type { AuthContext } from '../auth/middleware.js';
 import type { GemeenteLocation } from '../types/api.js';
 import { getCacheEntryAllowStale, setCacheEntry, GEO_CACHE_SPACE_ID } from '../cache/cache-service.js';
@@ -79,7 +79,7 @@ async function sweepOrganizations(
   let complete = false;
 
   for (let page = 0; page < MAX_PAGES; page++) {
-    const res = await client.GemeenteLocations({
+    const res = await client.organizations({
       first: PAGE_SIZE,
       after,
       filter: filtered ? { nameID: GEMEENTE_NAMEID_PREFIX } : undefined,

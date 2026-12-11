@@ -1,6 +1,6 @@
 import { getLogger } from '../logging/logger.js';
 import { serializeIndex, estimateTokens } from '../transform/serializer.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 import type {
   EcosystemIndex,
   IndexedSpace,
@@ -24,7 +24,7 @@ function extractTags(tagsets?: Array<{ name: string; tags: string[] }> | undefin
 export async function buildEcosystemIndex(userId: string, sdk: Sdk): Promise<EcosystemIndex> {
   logger.info('Building ecosystem index', { context: 'IndexService', userId });
 
-  const { data } = await sdk.mySpacesHierarchical();
+  const { data } = await sdk.mySpacesWithMembers();
   const memberships = data.me.spaceMembershipsHierarchical;
 
   // Collect all spaces (L0, L1, L2) and unique contributor/org IDs
@@ -115,7 +115,7 @@ export async function buildEcosystemIndex(userId: string, sdk: Sdk): Promise<Eco
     for (let i = 0; i < userIdArray.length; i += batchSize) {
       const batch = userIdArray.slice(i, i + batchSize);
       try {
-        const { data: userData } = await sdk.usersByIDs({ ids: batch });
+        const { data: userData } = await sdk.usersByIds({ ids: batch });
         for (const user of userData.users) {
           indexedPeople.push({
             id: user.id,
@@ -140,7 +140,7 @@ export async function buildEcosystemIndex(userId: string, sdk: Sdk): Promise<Eco
   const indexedOrgs: IndexedOrg[] = [];
   for (const orgId of orgIds) {
     try {
-      const { data: orgData } = await sdk.organizationByID({ id: orgId });
+      const { data: orgData } = await sdk.organizationById({ id: orgId });
       const org = orgData.lookup.organization;
       if (org) {
         indexedOrgs.push({

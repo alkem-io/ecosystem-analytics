@@ -4,7 +4,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 // The identity lookup and the access decision both talk to Alkemio; stub them.
 vi.mock('../graphql/client.js', () => ({
   createAlkemioSdk: vi.fn(async () => ({
-    me: async () => ({
+    viewer: async () => ({
       data: { me: { user: { profile: { displayName: 'Jane', avatar: null } } } },
     }),
   })),

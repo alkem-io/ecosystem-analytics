@@ -5,7 +5,7 @@
 process.env.DB_PATH = ':memory:';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { sdk } = vi.hoisted(() => ({ sdk: { ActivityFeedGrouped: vi.fn() } }));
+const { sdk } = vi.hoisted(() => ({ sdk: { spaceActivity: vi.fn() } }));
 vi.mock('../graphql/client.js', () => ({
   createAlkemioSdk: vi.fn().mockResolvedValue(sdk),
   getRequestStats: () => ({ requests: 0, bytes: 0 }),
@@ -30,12 +30,12 @@ const entry = (spaceId: string, daysAgo: number, type = 'CALLOUT_POST_CREATED') 
 
 beforeEach(() => {
   initDatabase();
-  sdk.ActivityFeedGrouped.mockReset();
+  sdk.spaceActivity.mockReset();
 });
 
 describe('loadActivityEntries', () => {
   it('sweeps only the Spaces without a row, writes one row per Space, and serves the rest from cache', async () => {
-    sdk.ActivityFeedGrouped.mockImplementation(async ({ args }: { args: { spaceIds: string[]; types: string[] } }) => ({
+    sdk.spaceActivity.mockImplementation(async ({ args }: { args: { spaceIds: string[]; types: string[] } }) => ({
       data: {
         activityFeedGrouped: args.types.includes('MEMBER_JOINED')
           ? []
@@ -55,22 +55,22 @@ describe('loadActivityEntries', () => {
     const first = await loadActivityEntries('u1', auth, spaces, l0);
     expect(first.entries).toHaveLength(4);
     expect(first.unavailable).toEqual([]);
-    expect(sdk.ActivityFeedGrouped).toHaveBeenCalledTimes(2); // contributions + MEMBER_JOINED, one chunk each
+    expect(sdk.spaceActivity).toHaveBeenCalledTimes(2); // contributions + MEMBER_JOINED, one chunk each
     expect(getCacheEntry('u1', activityCacheId('a'))).not.toBeNull();
 
     // Second call: nothing to fetch.
     const second = await loadActivityEntries('u1', auth, spaces, l0);
     expect(second.entries).toHaveLength(4);
-    expect(sdk.ActivityFeedGrouped).toHaveBeenCalledTimes(2);
+    expect(sdk.spaceActivity).toHaveBeenCalledTimes(2);
 
     // A third Space: only that one is swept.
     await loadActivityEntries('u1', auth, [...spaces, { nameId: 'c', id: 's-c' }], l0);
-    expect(sdk.ActivityFeedGrouped).toHaveBeenCalledTimes(4);
-    expect(sdk.ActivityFeedGrouped.mock.calls[2][0].args.spaceIds).toEqual(['s-c']);
+    expect(sdk.spaceActivity).toHaveBeenCalledTimes(4);
+    expect(sdk.spaceActivity.mock.calls[2][0].args.spaceIds).toEqual(['s-c']);
   });
 
   it('reports an unreadable feed as unavailable instead of failing the item', async () => {
-    sdk.ActivityFeedGrouped.mockRejectedValue(new Error('403'));
+    sdk.spaceActivity.mockRejectedValue(new Error('403'));
     const out = await loadActivityEntries('u1', auth, [{ nameId: 'a', id: 's-a' }], new Map([['s-a', 's-a']]));
     expect(out.entries).toEqual([]);
     expect(out.unavailable).toEqual(['a']);

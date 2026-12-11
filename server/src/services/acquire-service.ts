@@ -8,11 +8,11 @@ import {
   fetchSubspaceDetails,
   type RawSpace,
 } from './space-service.js';
-import type { UsersByIDsQuery, OrganizationCoreProfileFragment } from '../graphql/generated/alkemio-schema.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { UsersByIdsResult, OrganizationCoreProfileFragment } from '../graphql/sdk.js';
+import type { Sdk } from '../graphql/sdk.js';
 
 /** Raw user profile — derived from codegen types */
-export type RawUser = UsersByIDsQuery['users'][number];
+export type RawUser = UsersByIdsResult['users'][number];
 
 /**
  * Raw organisation CORE profile — carried inline by the roles fragment (feature 025), so
@@ -130,7 +130,7 @@ export async function acquireSpaces(
   const users = new Map<string, RawUser>();
   try {
     if (userIds.size > 0) {
-      const { data } = await sdk.usersByIDs({ ids: Array.from(userIds) });
+      const { data } = await sdk.usersByIds({ ids: Array.from(userIds) });
       for (const user of data.users) users.set(user.id, user);
     }
   } catch (err) {
@@ -199,7 +199,7 @@ async function fetchActivityFeedChunked(
   }
   const results = await Promise.all(
     chunks.map(async (chunk) => {
-      const { data } = await sdk.ActivityFeedGrouped({
+      const { data } = await sdk.spaceActivity({
         args: { spaceIds: chunk, limit: 5000, types: types as any },
       });
       return data.activityFeedGrouped as RawActivityEntry[];

@@ -2,25 +2,25 @@ import { createAlkemioSdk } from '../graphql/client.js';
 import { getLogger } from '../logging/logger.js';
 import { getCacheEntry, setCacheEntry } from '../cache/cache-service.js';
 import type { AuthContext } from '../auth/middleware.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 import type {
-  SpaceByNameQuery,
-  SpaceAboutOnlyByNameQuery,
-  SubspaceDetailsQuery,
-} from '../graphql/generated/alkemio-schema.js';
+  SpaceByHandleResult,
+  SpaceFaceByHandleResult,
+  SpaceByIdResult,
+} from '../graphql/sdk.js';
 import type { SpaceSelectionItem } from '../types/api.js';
 
 const SPACES_CACHE_KEY = '__spaces__';
 
 /**
  * Fetches the user's L0 Space memberships from Alkemio.
- * Uses the lean codegen-generated SpacesForSelector query (TR-016): L0 fields
+ * Uses the lean codegen-generated mySpaces query (TR-016): L0 fields
  * only, no `subspaces`, so a single orphaned child About can't null the list.
  */
 export async function listUserSpaces(auth: AuthContext): Promise<SpaceSelectionItem[]> {
   const sdk = await createAlkemioSdk(auth);
 
-  const { data } = await sdk.SpacesForSelector();
+  const { data } = await sdk.mySpaces();
   const currentUserId = data.me.user?.id;
   getLogger().info(`Listing spaces for user ${currentUserId} — ${data.me.spaceMembershipsHierarchical.length} space(s) found`, { context: 'Spaces' });
 
@@ -88,7 +88,7 @@ export function hasForbiddenError(err: unknown): boolean {
  * than because it does not exist — the caller can then degrade to an about-only fetch.
  */
 export interface SpaceByNameFetch {
-  data: SpaceByNameQuery;
+  data: SpaceByHandleResult;
   forbidden: boolean;
 }
 
@@ -106,13 +106,13 @@ export interface SpaceByNameFetch {
  */
 export async function fetchSpaceByName(sdk: Sdk, nameId: string): Promise<SpaceByNameFetch> {
   try {
-    const { data } = await sdk.spaceByName({ nameId });
+    const { data } = await sdk.spaceByHandle({ nameId });
     return { data, forbidden: false };
   } catch (err: unknown) {
     // graphql-request throws ClientError which contains the partial response
     const clientErr = err as PartialGraphqlError;
     if (clientErr.response?.data) {
-      const data = clientErr.response.data as SpaceByNameQuery;
+      const data = clientErr.response.data as SpaceByHandleResult;
       const forbidden = !data.lookupByName?.space && hasForbiddenError(err);
       // A refusal on the Space itself is the expected, handled case (the caller degrades
       // to about-only and logs that once) — only unexpected partial errors deserve a warn.
@@ -130,7 +130,7 @@ export async function fetchSpaceByName(sdk: Sdk, nameId: string): Promise<SpaceB
 }
 
 /** A Space fetched with READ_ABOUT only: no community, no subspaces, no account. */
-export type RawSpaceAboutOnly = NonNullable<SpaceAboutOnlyByNameQuery['lookupByName']['space']>;
+export type RawSpaceAboutOnly = NonNullable<SpaceFaceByHandleResult['lookupByName']['space']>;
 
 /**
  * Degraded fetch for a Space the caller may READ_ABOUT but not READ. Everything the
@@ -144,7 +144,7 @@ export async function fetchSpaceAboutOnlyByName(
   nameId: string,
 ): Promise<RawSpaceAboutOnly | null> {
   try {
-    const { data } = await sdk.SpaceAboutOnlyByName({ nameId });
+    const { data } = await sdk.spaceFaceByHandle({ nameId });
     return data.lookupByName.space ?? null;
   } catch (err: unknown) {
     const clientErr = err as PartialGraphqlError;
@@ -175,7 +175,7 @@ export async function findRelatedSpaces(
 }
 
 /** Result type for fetchSubspaceDetails */
-export type SubspaceDetailsResult = NonNullable<SubspaceDetailsQuery['lookup']['space']>;
+export type SubspaceDetailsResult = NonNullable<SpaceByIdResult['lookup']['space']>;
 
 /**
  * Fetches community data and child subspaces for a single subspace by ID.
@@ -191,7 +191,7 @@ export async function fetchSubspaceDetails(
   const logger = getLogger();
   try {
     logger.info(`Fetching details (community + children) for subspace ${spaceId}`, { context: 'Spaces' });
-    const { data } = await sdk.subspaceDetails({ spaceId });
+    const { data } = await sdk.spaceById({ spaceId });
     const space = data.lookup.space;
     if (!space) {
       const msg = `Subspace not found for ID: ${spaceId}`;
@@ -208,8 +208,8 @@ export async function fetchSubspaceDetails(
   }
 }
 
-/** Extract the space type from the codegen-generated SpaceByNameQuery */
-type SpaceByNameResult = NonNullable<SpaceByNameQuery['lookupByName']['space']>;
+/** Extract the space type from the codegen-generated SpaceByHandleResult */
+type SpaceByNameResult = NonNullable<SpaceByHandleResult['lookupByName']['space']>;
 
 /** Raw space shape — derived from the codegen types */
 export type RawSpace = SpaceByNameResult;
