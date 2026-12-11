@@ -1,0 +1,141 @@
+# Alkemio "next" API (server-go). These documents are the ONLY place the new API's shape
+# is written down; `../adapter.ts` maps their results onto the shapes the rest of the
+# server already consumes. See ../README.md.
+
+fragment NextClassification on Classification {
+  id
+  label
+  settings
+  values {
+    id
+    value
+    sortOrder
+  }
+  selected {
+    id
+    value
+  }
+}
+
+# Images: the profile slots (avatar, banner, banner_wide, card) are facets in namespace
+# "profile" whose value is `{ file_id, alt, aspect_ratio }` or null; the file is served at
+# `<server>/api/files/<file_id>` — the way client-web reads them.
+
+# What the dashboards need to count and place a Space. Everything here is part of the
+# Space's "face", so a caller with READ_META only still gets it (fields above their tier
+# come back null, never as an error).
+fragment NextSpaceCore on Space {
+  id
+  handle
+  url
+  depth
+  status
+  createdAt
+  isContentPublic
+  tags
+  about {
+    displayName
+    tagline
+    location
+    visuals: facets(namespace: "profile") {
+      name
+      value
+    }
+  }
+  can {
+    privileges
+    read
+    update
+  }
+  classifications {
+    ...NextClassification
+  }
+}
+
+fragment NextSpaceTree on Space {
+  ...NextSpaceCore
+  host {
+    id
+  }
+  subspaces(first: 200) {
+    ...NextSpaceCore
+  }
+}
+
+# An actor as a role holder: enough to draw a user or an organisation without a second
+# lookup (the legacy core load needed `usersByIDs` for this).
+fragment NextActorCore on Actor {
+  id
+  actorType
+  url
+  about {
+    displayName
+    location
+    visuals: facets(namespace: "profile") {
+      name
+      value
+    }
+  }
+  ... on Organization {
+    handle
+    tags
+  }
+  ... on User {
+    handle
+    skills
+    keywords
+  }
+}
+
+fragment NextAccount on AccountSummary {
+  id
+  entitlements {
+    name
+    limit
+    usage
+  }
+  canCreate {
+    kind
+    allowed
+    reason
+    byEntitlement {
+      name
+      allowed
+      reason
+      remaining
+    }
+  }
+  hosted {
+    packs {
+      id
+      url
+      about {
+        displayName
+      }
+    }
+  }
+}
+
+fragment NextHub on InnovationHub {
+  id
+  url
+  subdomain
+  about {
+    displayName
+  }
+  curated {
+    role
+    sortOrder
+    node {
+      id
+      entityType
+      ... on Space {
+        handle
+        status
+        about {
+          displayName
+        }
+      }
+    }
+  }
+}

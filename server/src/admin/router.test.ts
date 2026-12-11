@@ -140,7 +140,7 @@ describe('GET /access', () => {
   it('reports a Space the probe did not find as exists: "no"', async () => {
     const { probeGate } = await import('../access/probe.js');
     await probeGate({ path: ['beheer'], key: 'beheer' }, '', {
-      sdk: { accessGateProbeL0: async () => ({ data: { lookupByName: { space: null } } }) } as never,
+      sdk: { spaceMembership: async () => ({ data: { space: null } }) } as never,
       alkemioServerUrl: 'https://alkem.io',
     });
     const r = await http.call('vng', '/api/vng/admin/access', { cookie: asManager() });
@@ -244,12 +244,12 @@ describe('Included Spaces — consistent answers', () => {
     const real = alkemio.sdk();
     vi.mocked(createAlkemioSdk).mockResolvedValueOnce({
       ...real,
-      AdminSpaceClassifications: async (vars: { nameId: string }) => {
+      adminSpaceByHandle: async (vars: { nameId: string }) => {
         if (!raced) {
           raced = true;
           saveIncludedSpaces({ baseRevision: 1, nameIds: ['openstad'], actor: { userId: 'u2', displayName: 'Sam' } });
         }
-        return real.AdminSpaceClassifications(vars);
+        return real.adminSpaceByHandle(vars);
       },
     } as never);
     const r = await http.call('vng', '/api/vng/admin/included-spaces', { cookie: asManager() });
@@ -561,9 +561,9 @@ describe('classifications (US5)', () => {
     vi.mocked(createAlkemioSdk).mockResolvedValueOnce({
       ...real,
       // 1: validation, 2: before the first write — everything after that fails.
-      AdminSpaceClassifications: async (vars: { nameId: string }) => {
+      adminSpaceByHandle: async (vars: { nameId: string }) => {
         if (++reads > 2) throw new Error('socket hang up');
-        return real.AdminSpaceClassifications(vars);
+        return real.adminSpaceByHandle(vars);
       },
     } as never);
     const w = await write(cookie, 'signalen', [

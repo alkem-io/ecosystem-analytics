@@ -7,7 +7,7 @@ vi.mock('../config.js', () => ({
 import { fetchGemeentedelersInitiatives, resolveGemeenteOrgNode } from './gd-initiatives-service.js';
 import type { AuthContext } from '../auth/middleware.js';
 import { NodeType } from '../types/graph.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 
 /** Minimal SDK stub: only the two methods resolveGemeenteOrgNode calls. */
 function makeSdk(overrides: Partial<Record<keyof Sdk, unknown>>): Sdk {
@@ -17,10 +17,10 @@ function makeSdk(overrides: Partial<Record<keyof Sdk, unknown>>): Sdk {
 describe('resolveGemeenteOrgNode', () => {
   it('looks up the org id by nameID, fetches its profile, and builds a gemeente ORGANIZATION node', async () => {
     const sdk = makeSdk({
-      OrganizationByNameId: vi
+      organizationIdByHandle: vi
         .fn()
         .mockResolvedValue({ data: { lookupByName: { organization: 'org-uuid-1' } } }),
-      organizationByID: vi.fn().mockResolvedValue({
+      organizationById: vi.fn().mockResolvedValue({
         data: {
           lookup: {
             organization: {
@@ -45,22 +45,22 @@ describe('resolveGemeenteOrgNode', () => {
   });
 
   it('returns null when the org nameID does not resolve to an id (non-fatal)', async () => {
-    const organizationByID = vi.fn();
+    const organizationById = vi.fn();
     const sdk = makeSdk({
-      OrganizationByNameId: vi
+      organizationIdByHandle: vi
         .fn()
         .mockResolvedValue({ data: { lookupByName: { organization: undefined } } }),
-      organizationByID,
+      organizationById,
     });
 
     const node = await resolveGemeenteOrgNode(sdk, 'gemeente-unknown');
     expect(node).toBeNull();
-    expect(organizationByID).not.toHaveBeenCalled();
+    expect(organizationById).not.toHaveBeenCalled();
   });
 
   it('returns null (does not throw) when the lookup errors', async () => {
     const sdk = makeSdk({
-      OrganizationByNameId: vi.fn().mockRejectedValue(new Error('boom')),
+      organizationIdByHandle: vi.fn().mockRejectedValue(new Error('boom')),
     });
     await expect(resolveGemeenteOrgNode(sdk, 'gemeente-groningen')).resolves.toBeNull();
   });
@@ -98,7 +98,7 @@ describe('fetchGemeentedelersInitiatives', () => {
       values: [{ id: '2-data', label: 'Data' }],
       selectedValues: [{ id: '2-data', label: 'Data' }],
     };
-    const GemeentedelersInitiatives = vi.fn().mockResolvedValue({
+    const spacePostsAndSubspaces = vi.fn().mockResolvedValue({
       data: {
         lookupByName: {
           space: {
@@ -122,9 +122,9 @@ describe('fetchGemeentedelersInitiatives', () => {
       },
     });
 
-    const result = await fetchGemeentedelersInitiatives(auth, makeSdk({ GemeentedelersInitiatives }));
+    const result = await fetchGemeentedelersInitiatives(auth, makeSdk({ spacePostsAndSubspaces }));
 
-    expect(GemeentedelersInitiatives).toHaveBeenCalledWith({ nameId: 'gemeentedelers' });
+    expect(spacePostsAndSubspaces).toHaveBeenCalledWith({ nameId: 'gemeentedelers' });
     expect(result.map((i) => [i.source, i.nameId])).toEqual([
       ['subspace', 'buurt-in-bloei'],
       ['post', 'maex-amsterdam'],
@@ -141,7 +141,7 @@ describe('fetchGemeentedelersInitiatives', () => {
 
   it('throws GD_SPACE_UNREADABLE when the space resolves to null', async () => {
     const sdk = makeSdk({
-      GemeentedelersInitiatives: vi.fn().mockResolvedValue({ data: { lookupByName: { space: undefined } } }),
+      spacePostsAndSubspaces: vi.fn().mockResolvedValue({ data: { lookupByName: { space: undefined } } }),
     });
     await expect(fetchGemeentedelersInitiatives(auth, sdk)).rejects.toThrow('GD_SPACE_UNREADABLE');
   });

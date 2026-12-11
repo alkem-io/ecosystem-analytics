@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { mapInnovationHubs } from './hub-service.js';
-import { SpaceVisibility } from '../graphql/generated/alkemio-schema.js';
-import type { InnovationHubsQuery } from '../graphql/generated/alkemio-schema.js';
+import { SpaceVisibility } from '../graphql/sdk.js';
+import type { HubsResult } from '../graphql/sdk.js';
 
-const query: InnovationHubsQuery = {
+const query: HubsResult = {
   platform: {
     library: {
       innovationHubs: [
@@ -85,7 +85,7 @@ function partialClientError(data: unknown, path: Array<string | number>) {
 
 describe('fetchInnovationHubs', () => {
   it('keeps the hubs that came back when one hub’s space list was refused', async () => {
-    const partial: InnovationHubsQuery = {
+    const partial: HubsResult = {
       platform: {
         library: {
           innovationHubs: [
@@ -101,7 +101,7 @@ describe('fetchInnovationHubs', () => {
       },
     };
     vi.mocked(createAlkemioSdk).mockResolvedValue({
-      InnovationHubs: vi
+      hubs: vi
         .fn()
         .mockRejectedValue(
           partialClientError(partial, [
@@ -123,7 +123,7 @@ describe('fetchInnovationHubs', () => {
 
   it('still throws when no hub data came back at all', async () => {
     vi.mocked(createAlkemioSdk).mockResolvedValue({
-      InnovationHubs: vi.fn().mockRejectedValue(new Error('network down')),
+      hubs: vi.fn().mockRejectedValue(new Error('network down')),
     } as never);
     await expect(fetchInnovationHubs(auth)).rejects.toThrow('network down');
   });

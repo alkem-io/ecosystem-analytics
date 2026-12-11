@@ -253,7 +253,7 @@ export async function applyClassificationChanges(
         continue;
       }
       try {
-        await client.UpdateClassificationSelection({
+        await client.updateClassification({
           entryId: change.entryId,
           selectedValueIDs: change.selectedValueIds,
         });

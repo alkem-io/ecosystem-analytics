@@ -18,8 +18,8 @@
  * │                                                                                  │
  * │   grep -rn LEGACY-GD-POSTS server/src frontend/shared/src CLAUDE.md              │
  * │                                                                                  │
- * │  1. graphql/queries/gemeentedelersInitiatives.graphql — the `collaboration`      │
- * │     (callouts) selection; then `pnpm run codegen`.                               │
+ * │  1. graphql/next/documents/queries.graphql — `NextSpacePosts`, and the posts     │
+ * │     loop of `spacePostsAndSubspaces` in next/adapter.ts; `pnpm run codegen`.  │
  * │  2. services/gd-initiatives-service.ts — the posts mapping, the merge call and   │
  * │     the legacy-posts warnings (return the initiative subspaces directly).        │
  * │  3. this file — `isPostInitiative`, `mergeGdSources` and the matching helpers;   │

@@ -22,13 +22,8 @@ function node(over: { name?: string; url?: string } = {}) {
 }
 
 function sdkResolving(gate: ReturnType<typeof node> | null): ProbeSdk {
-  const l1 = vi.fn(async () => ({
-    data: { lookupByName: { space: { id: 'l0', subspaceByNameID: gate } } },
-  }));
   return {
-    accessGateProbeL0: vi.fn(),
-    accessGateProbeL1: l1,
-    accessGateProbeL2: vi.fn(),
+    spaceMembership: vi.fn(async () => ({ data: { space: gate } })),
   } as unknown as ProbeSdk;
 }
 
@@ -37,9 +32,7 @@ function sdkRejecting(err: unknown): ProbeSdk {
     throw err;
   });
   return {
-    accessGateProbeL0: fail,
-    accessGateProbeL1: fail,
-    accessGateProbeL2: fail,
+    spaceMembership: fail,
   } as unknown as ProbeSdk;
 }
 
@@ -115,12 +108,12 @@ describe('probeGate', () => {
 describe('startGateProbes', () => {
   it('probes each distinct Space once, whichever apps and sets name it', async () => {
     const l0 = vi.fn(async () => ({
-      data: { lookupByName: { space: { id: 'pg', about: { profile: { displayName: 'PG', url: 'https://alkem.io/programmagroei' } } } } },
+      data: { space: { id: 'pg', about: { profile: { displayName: 'PG', url: 'https://alkem.io/programmagroei' } } } },
     }));
     const client = await import('../graphql/client.js');
     const spy = vi
       .spyOn(client, 'createAnonymousAlkemioSdk')
-      .mockReturnValue({ accessGateProbeL0: l0 } as never);
+      .mockReturnValue({ spaceMembership: l0 } as never);
     const PG = { path: ['programmagroei'], key: 'programmagroei' };
     startGateProbes(
       [

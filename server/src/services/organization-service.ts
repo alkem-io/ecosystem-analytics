@@ -31,7 +31,7 @@ export async function loadExtendedProfiles(
   const sdk = await createAlkemioSdk(auth);
   for (const id of toFetch) {
     try {
-      const { data } = await sdk.organizationByID({ id });
+      const { data } = await sdk.organizationById({ id });
       const org = data.lookup.organization;
       if (!org) {
         missing.push(id);
