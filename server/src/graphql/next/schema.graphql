@@ -1,0 +1,2131 @@
+directive @goField(forceResolver: Boolean) on FIELD_DEFINITION
+
+directive @spaceField on FIELD_DEFINITION
+
+directive @canField on FIELD_DEFINITION
+
+directive @documentField on FIELD_DEFINITION
+
+directive @roomSummaryField on FIELD_DEFINITION
+
+enum VerificationState {
+  NOT_VERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+  ARCHIVED
+}
+
+type Link {
+  id: UUID!
+  role: String!
+  uri: String!
+  title: String
+  description: String
+  file: File
+  sortOrder: Int!
+}
+
+type ActorCan {
+  privileges: [String!]!
+  join: Boolean!
+  apply: Boolean!
+  read: Boolean!
+  update: Boolean!
+  delete: Boolean!
+  message: Boolean!
+  invite: Boolean!
+}
+
+type AboutFacet {
+  namespace: String!
+  name: String!
+  value: JSON
+}
+
+enum AgentKind {
+  VC
+  ASSISTANT
+  SERVICE
+  BOT
+}
+
+type OrganizationMembership {
+  organization: Organization!
+  roles: [String!]!
+}
+
+type SpaceMembership {
+  space: Space!
+  roles: [String!]!
+  joinedAt: DateTime
+}
+
+type Attestation {
+  id: UUID!
+  kind: String!
+  subject: Node!
+  subjectHash: String
+  issuer: Actor
+  issuerExternal: JSON
+  format: String!
+  claims: JSON
+  status: String!
+  issuedAt: DateTime!
+  expiresAt: DateTime
+  parent: Attestation
+  payloadFile: File
+  verification: JSON
+  verifiedAt: DateTime
+}
+
+type Agent implements Node & Actor {
+  settings: JSON
+  notificationPrefs: JSON
+  entityType: String!
+  id: UUID!
+  actorType: String!
+  about: About!
+  url: String
+  handle: String!
+  kind: AgentKind!
+  promote: Boolean
+  listed: Boolean!
+  searchVisibility: SearchVisibility!
+  keywords: [String!]!
+  links: [Link!]!
+  account: AccountSummary
+  engine: AiEngine
+  knowledgeKind: String
+  knowledgeDescription: String
+  knowledgeContentsVisible: Boolean
+  config: JSON
+  knowledge: Space
+  modelCard: AgentModelCard
+  memberships: [SpaceMembership!]!
+  can: ActorCan!
+}
+
+type AgentModelCard {
+  spaceUsage: [AgentModelCardSpaceUsage!]
+  aiEngine: AiEngine
+  monitoring: AgentModelCardMonitoring
+  attestation: Attestation
+}
+
+type AgentModelCardSpaceUsage {
+  modelCardEntry: String!
+  flags: [AgentModelCardFlag!]!
+}
+
+type AgentModelCardFlag {
+  name: String!
+  enabled: Boolean!
+}
+
+type AgentModelCardMonitoring {
+  isUsageMonitoredByAlkemio: Boolean!
+}
+
+input UpdateAboutInput {
+  displayName: String
+  tagline: String
+  description: String
+  location: JSON
+  facets: [AboutFacetInput!]
+}
+
+input SetLabelsInput {
+  entity: UUID!
+  choiceSet: UUID
+  name: String
+  values: [String!]!
+}
+
+enum AdminEmailChangeStatus {
+  COMPLETED
+  PENDING
+}
+
+type AdminEmailChangeResult {
+  status: AdminEmailChangeStatus!
+  user: User
+}
+
+input ApproverInput {
+  name: String!
+  role: String!
+  organization: String
+}
+
+enum ParkMode {
+  SCRUB
+  KEPT
+}
+
+type ParkResult {
+  id: UUID!
+  mode: ParkMode!
+}
+
+input AdminResetUserSecondFactorInput {
+  userID: UUID!
+  invalidatePassword: Boolean!
+}
+
+type AdminResetUserSecondFactorResult {
+  removedCredentialTypes: [String!]!
+  passwordInvalidated: Boolean!
+  sessionsRevoked: Int!
+}
+
+type PromoteResult {
+  id: UUID!
+  promote: Boolean!
+}
+
+enum ApiKeyStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+type ApiKey {
+  id: UUID!
+  name: String!
+  description: String
+  scopes: [String!]!
+  status: ApiKeyStatus!
+  createdAt: DateTime!
+  expiresAt: DateTime
+  revokedAt: DateTime
+  lastUsedAt: DateTime
+  lastUsedFromIp: String
+}
+
+type MintedKey {
+  key: ApiKey!
+  plaintext: String!
+}
+
+input MintKeyInput {
+  actor: UUID!
+  name: String!
+  description: String
+  scopes: [String!]!
+  expiresAt: DateTime
+}
+
+input ActorFilter {
+  admin: Boolean
+  nameOrEmail: String
+  ids: [UUID!]
+  types: [String!]
+  terms: String
+  email: String
+  verification: VerificationState
+  hasAccount: Boolean
+  status: String
+  platformRole: String
+  listed: Boolean
+  searchVisibility: SearchVisibility
+  canAcceptTransfer: Boolean
+}
+
+type GenericActor implements Node & Actor {
+  settings: JSON
+  notificationPrefs: JSON
+  id: UUID!
+  entityType: String!
+  actorType: String!
+  about: About
+  url: String
+  account: AccountSummary
+  can: ActorCan!
+}
+
+type DeletePreflight {
+  externalSubscriptionLinked: Boolean
+  allowed: Boolean!
+  sessionFresh: Boolean
+  blockers: [DeleteBlocker!]!
+  truncated: Boolean!
+}
+
+enum DeleteBlockerKind {
+  HOSTED
+  KNOWLEDGE_USERS
+  OWNED_ACCOUNTS
+  LAST_HOLDER
+  CHILD_SPACES
+}
+
+type DeleteBlocker {
+  kind: DeleteBlockerKind!
+  resourceKind: String!
+  count: Int!
+  samples: [DeleteBlockerSample!]!
+}
+
+type DeleteBlockerSample {
+  node: Node!
+  url: String!
+  selfResolvable: Boolean!
+}
+
+type AuditEntry {
+  id: UUID!
+  category: String!
+  action: String!
+  initiator: Actor
+  initiatorRole: String
+  effectiveActor: Actor
+  subject: Node
+  subjectId: UUID
+  outcome: String
+  payload: JSON!
+  correlationId: UUID
+  createdAt: DateTime!
+}
+
+enum IdentityVerificationFilter {
+  ALL
+  VERIFIED
+  UNVERIFIED
+}
+
+type ProviderIdentity {
+  id: UUID!
+  email: String!
+  firstName: String
+  lastName: String
+  createdAt: DateTime!
+  verificationStatus: String!
+  isVerified: Boolean!
+}
+
+type OpsResult {
+  command: String!
+  ok: Boolean!
+  output: JSON
+  auditEntryId: UUID!
+}
+
+input SetAttributeInput {
+  entity: UUID!
+  namespace: String!
+  name: String!
+  value: JSON
+  key: String
+}
+
+enum VirtualContributorWellKnown {
+  CHAT_GUIDANCE
+  STEWARD_OWNERSHIP_EXPERT
+}
+
+input SetPlatformWellKnownVirtualContributorInput {
+  wellKnown: VirtualContributorWellKnown!
+  virtualContributorID: UUID!
+}
+
+type PlatformWellKnownVirtualContributorMapping {
+  wellKnown: VirtualContributorWellKnown!
+  virtualContributorID: UUID!
+}
+
+type PlatformWellKnownVirtualContributors {
+  mappings: [PlatformWellKnownVirtualContributorMapping!]!
+}
+
+scalar DateTime
+
+scalar Long
+
+scalar JSON
+
+scalar UUID
+
+interface Node {
+  id: UUID!
+  entityType: String!
+}
+
+type GenericNode implements Node {
+  id: UUID!
+  entityType: String!
+  kind: String
+  about: About
+  privileges: [String!]!
+}
+
+interface Actor {
+  id: UUID!
+  actorType: String!
+  about: About
+  url: String
+  account: AccountSummary
+  can: ActorCan!
+  settings: JSON
+  notificationPrefs: JSON
+}
+
+type User implements Node & Actor {
+  id: UUID!
+  entityType: String!
+  actorType: String!
+  handle: String!
+  about: About!
+  url: String
+  apiKeys: [ApiKey!]!
+  credentialTypes: [String!]
+  oidcProviders: [String!]
+  settings: JSON
+  notificationPrefs: JSON
+  firstName: String
+  lastName: String
+  email: String
+  phone: String
+  organizations: [OrganizationMembership!]!
+  memberships: [SpaceMembership!]!
+  hosted: HostedResources
+  skills: [String!]!
+  keywords: [String!]!
+  assistantCapabilities: [String!]
+  links: [Link!]!
+  can: ActorCan!
+  account: AccountSummary
+}
+
+type Organization implements Node & Actor {
+  id: UUID!
+  entityType: String!
+  actorType: String!
+  handle: String!
+  about: About!
+  url: String
+  membership: Membership
+  applicationForm: JSON
+  settings: JSON
+  notificationPrefs: JSON
+  legalName: String
+  domain: String
+  website: String
+  contactEmail: String
+  verification: VerificationState
+  tags: [String!]!
+  associateCount: Int
+  associates: [User!]
+  admins: [User!]
+  owners: [User!]
+  spacesLed: [Space!]!
+  spacesMemberOf: [Space!]!
+  hosted: HostedResources
+  capabilities: [String!]!
+  links: [Link!]!
+  can: ActorCan!
+  account: AccountSummary
+}
+
+type About {
+  displayName: String
+  tagline: String
+  description: String
+  location: JSON
+  facets(namespace: String, names: [String!]): [AboutFacet!]!
+}
+
+type ReadMetaEntry {
+  id: UUID!
+  meta: About!
+}
+
+type File {
+  id: UUID!
+  url: String!
+  mime: String!
+  size: Long!
+  name: String
+  uploadedBy: Actor
+  createdAt: DateTime
+  folder: Node
+  can: FileCan!
+}
+
+type FileRef {
+  file: File!
+  alt: String
+  aspectRatio: Float
+}
+
+enum SpaceKind {
+  SPACE
+  KNOWLEDGE_BASE
+  PACK
+  HOMEPAGE
+  FORUM
+}
+
+enum SpaceStatus {
+  ACTIVE
+  DEMO
+  ARCHIVED
+  INACTIVE
+}
+
+enum SpaceOrder {
+  PROMOTED_OLDEST
+  NEWEST
+}
+
+enum Audience {
+  PUBLIC
+  REGISTERED
+  RESTRICTED
+}
+
+type Membership {
+  roles: [String!]!
+  status: MembershipStatus!
+  request: MembershipRequest
+  wouldJoin: [JoiningSpace!]!
+}
+
+type Space implements Node {
+  id: UUID!
+  entityType: String!
+  handle: String!
+  url: String
+  kind: SpaceKind!
+  status: SpaceStatus!
+  createdAt: DateTime!
+  about: About!
+  tags: [String!]!
+  links: [Link!]
+  parent: Space
+  depth: Int!
+  audience: Audience
+  isContentPublic: Boolean!
+  pinned: Boolean
+  promote: Boolean
+  sortOrder: Int
+  can: SpaceCan!
+  membership: Membership
+  templateCount: Int
+  settings: JSON
+  guidelines: JSON
+  applicationForm: JSON
+  videoCallUrl: String
+  memberCount: Int
+  activityScore: Int
+  host: Actor
+  leads: [Actor!]
+  subdomain: String
+  curated: [CuratedItem!]
+  subspaces(first: Int = 60): [Space!]
+  stages: [Stage!]
+  currentStage: Stage
+  stagePolicy: StagePolicy
+  storage: StorageSummary
+  classifications: [Classification!]
+  entitlements: [Entitlement!]
+  planAssignments: [PlanAssignment!]
+}
+
+type CuratedItem {
+  role: String!
+  node: Node!
+  sortOrder: Int!
+}
+
+type TagCount {
+  tag: String!
+  count: Int!
+}
+
+type SpaceCan {
+  privileges: [String!]!
+  read: Boolean!
+  update: Boolean!
+  delete: Boolean!
+  archive: Boolean!
+  createPost: Boolean!
+  createEvent: Boolean!
+  manageStages: Boolean!
+  createSubspace: Boolean!
+  createDocument: Boolean!
+  invite: Boolean!
+  manageMembers: Boolean!
+  manageTemplates: Boolean!
+  upload: Boolean!
+  readActivity: Boolean!
+  join: Boolean!
+  apply: Boolean!
+  saveAsTemplate: Boolean!
+}
+
+enum ResolveState {
+  OK
+  NOT_FOUND
+  FORBIDDEN
+}
+
+type ResolveResult {
+  matchedPrefix: String
+  remainder: [String!]!
+  state: ResolveState!
+  node: Node
+  ancestors: [Node!]!
+  closestReadable: Node
+  space: Space
+  homepage: InnovationHub
+}
+
+input SpaceFilter {
+  depths: [Int!]
+  status: [SpaceStatus!]
+  kind: SpaceKind
+  membership: Boolean
+  includeChildren: Boolean
+  public: Boolean
+  parent: UUID
+  account: UUID
+  accountOf: UUID
+  mostActiveDays: Int
+  ids: [UUID!]
+  listed: Boolean
+  labels: [UUID!]
+}
+
+enum TemplateKind {
+  SPACE
+  POST
+  DOCUMENT
+  GUIDELINES
+  RESPONSE_DEFAULT
+  CLASSIFICATION
+}
+
+type Template implements Node {
+  handle: String!
+  url: String
+  id: UUID!
+  entityType: String!
+  kind: TemplateKind!
+  about: About!
+  tags: [String!]!
+  scope: Node!
+  provider: Actor
+  body: Node
+  settings: JSON!
+  ready: Boolean!
+  documents: [Document!]!
+  can: TemplateCan!
+}
+
+type TemplateCan {
+  privileges: [String!]!
+  read: Boolean!
+  update: Boolean!
+  delete: Boolean!
+  use: Boolean!
+}
+
+type Stage {
+  id: UUID!
+  name: String!
+  description: String
+  sortOrder: Int!
+  settings: JSON
+  defaultTemplate: Template
+}
+
+type StagePolicy {
+  min: Int!
+  max: Int
+  protectedFirst: Int!
+}
+
+type Classification implements Node {
+  id: UUID!
+  entityType: String!
+  label: String!
+  settings: JSON
+  values: [Choice!]!
+  selected: [Choice!]!
+}
+
+type InnovationPack implements Node {
+  id: UUID!
+  entityType: String!
+  url: String
+  about: About!
+  tags: [String!]!
+  links: [Link!]
+  host: Actor
+  templateCount: Int
+  can: CatalogCan!
+  promote: Boolean
+  listed: Boolean
+  searchVisibility: SearchVisibility
+}
+
+type InnovationHub implements Node {
+  id: UUID!
+  entityType: String!
+  url: String
+  about: About!
+  tags: [String!]!
+  links: [Link!]
+  host: Actor
+  can: CatalogCan!
+  listed: Boolean
+  searchVisibility: SearchVisibility
+  subdomain: String
+  selection: HubSelection
+  curated: [CuratedItem!]
+}
+
+type HubSelection {
+  mode: HubSelectionMode!
+  statusFilter: [SpaceStatus!]
+}
+
+type CatalogCan {
+  update: Boolean!
+  delete: Boolean!
+}
+
+type TemplateDefault {
+  slot: String!
+  stage: Stage
+  template: Template
+}
+
+enum LibraryItemType {
+  TEMPLATE
+  INNOVATION_PACK
+  INNOVATION_HUB
+}
+
+input LibraryFilter {
+  itemType: LibraryItemType!
+  kinds: [TemplateKind!]
+  terms: [String!]
+  scope: UUID
+}
+
+enum AccessInspectionReason {
+  PARKED
+  INACTIVE
+}
+
+type AccessInspection {
+  actor: UUID!
+  target: UUID!
+  privileges: [String!]!
+  proofs: [AuthorizationProof!]
+  subjectReason: AccessInspectionReason
+}
+
+type AuthorizationProof {
+  grantId: Long!
+  criterion: Long!
+  origin: UUID!
+  privilege: String!
+  path: [UUID!]!
+  basePrivilege: String!
+  implicationId: Long
+}
+
+type Mutation {
+  inspectAccess(actor: UUID!, target: UUID!): AccessInspection!
+  mintApiKey(input: MintKeyInput!): MintedKey!
+  revokeApiKey(id: UUID!): ApiKey!
+  setPromotion(id: UUID!, promote: Boolean!): PromoteResult!
+  adminResetUserSecondFactor(resetData: AdminResetUserSecondFactorInput!): AdminResetUserSecondFactorResult!
+  adminChangeEmail(user: UUID!, email: String!, reason: String!, approver: ApproverInput!): AdminEmailChangeResult!
+  setOrganizationVerification(id: UUID!, event: String!): Organization!
+  parkActor(id: UUID!, mode: ParkMode!): ParkResult!
+  restoreActor(id: UUID!): Actor!
+  updateAgent(id: UUID!, config: JSON, knowledge: UUID, listed: Boolean, searchVisibility: SearchVisibility, knowledgeContentsVisible: Boolean): Agent!
+  updateActor(id: UUID!, about: UpdateAboutInput, handle: String, tags: [String!], fields: JSON): Actor!
+  setLabels(input: SetLabelsInput!): Node!
+  upsertLink(owner: UUID!, id: UUID, role: String!, uri: String!, title: String, description: String, file: UUID, sortOrder: Int): Node!
+  deleteLink(id: UUID!): Node!
+  sendContactMessage(actor: UUID!, message: String!, onBehalfOf: UUID): Boolean!
+  ops(command: String!, args: JSON): OpsResult!
+  setAttribute(input: SetAttributeInput!): Node!
+  setPlatformWellKnownVirtualContributor(mappingData: SetPlatformWellKnownVirtualContributorInput!): PlatformWellKnownVirtualContributors!
+  createCatalogue(input: CreateCatalogueInput!): Node!
+  updateCatalogue(input: UpdateCatalogueInput!): Node!
+  deleteCatalogue(id: UUID!): DeleteResult!
+  createSpace(input: CreateSpaceInput!): BlueprintResult!
+  createAgent(account: UUID!, blueprint: JSON!, handle: String): BlueprintResult!
+  createOrganization(blueprint: JSON!, handle: String): BlueprintResult!
+  createDocument(input: CreateDocumentInput!): BlueprintResult!
+  openDocument(id: UUID!): DocumentSession!
+  updateDocument(id: UUID!, about: UpdateAboutInput, updatePolicy: UpdatePolicy, settings: JSON): Document!
+  deleteDocument(id: UUID!): DeleteResult!
+  replaceDocument(id: UUID!, sourceDocument: UUID!): Document!
+  verifyAttestation(id: UUID!): Attestation!
+  completeSignature(attestation: UUID!): Attestation
+  requestSignature(subject: UUID!): SignatureSession!
+  requestUpload(owner: UUID!, mime: String!, size: Long!, action: String!, destination: String, displayName: String, sortOrder: Int, alt: String, aspectRatio: Float, onBehalfOf: UUID): UploadToken!
+  attachFile(owner: UUID!, file: UUID!, destination: String!, displayName: String!, sortOrder: Int, alt: String, aspectRatio: Float): Node!
+  attachInlineImage(owner: UUID!, file: UUID!): UUID!
+  detachFile(owner: UUID!, file: UUID!, destination: String!): Node!
+  deleteFile(id: UUID!): DeleteResult!
+  createOffer(target: UUID!, role: String!, expiresAt: DateTime, useLimit: Int): MembershipRequest!
+  revokeOffer(id: UUID!): MembershipResult!
+  setRoles(resource: UUID!, actor: UUID!, roles: [String!]!): MembershipResult!
+  leave(resource: UUID!, actor: UUID, role: String): MembershipResult!
+  joinSpace(actor: UUID!, space: UUID!): MembershipResult!
+  joinOrganization(actor: UUID!, organization: UUID!): MembershipResult!
+  setPlatformRoles(actor: UUID!, roles: [String!]!): Actor!
+
+  """
+  Change one platform holding using that role's declared grant or revoke privilege.
+  """
+  setPlatformRole(actor: UUID!, role: String!, held: Boolean!): UUID!
+  apply(actor: UUID!, target: UUID!, answers: JSON!): MembershipResult!
+  invite(resource: UUID!, input: InviteInput!): [InviteOutcome!]!
+  respondToRequest(id: UUID!, event: String!): MembershipResult!
+  resendInvitation(id: UUID!): MembershipRequest!
+
+  """
+  Clear a user–VC conversation's history and agent context in place. Requires CONTRIBUTE.
+  """
+  resetConversation(id: UUID!): Room!
+  markNotifications(ids: [UUID!], categories: [NotificationCategory!], state: NotificationState!): Viewer!
+  subscribePush(transport: String!, endpoint: String!, keys: JSON, userAgent: String): PushSubscription!
+  unsubscribePush(id: UUID!): Boolean!
+  enablePush(id: UUID!): Boolean!
+  resetPushBadgeCount: Boolean!
+  setSettings(id: UUID!, namespace: String!, name: String!, value: JSON!): Actor!
+  setSecondFactorRequirement(id: UUID!, required: Boolean!): UUID!
+  upsertPlan(input: PlanInput!): Plan!
+  deletePlan(id: UUID!): Boolean!
+  assignPlan(input: PlanAssignInput!): PlanAssignment!
+  revokePlan(id: UUID!): Boolean!
+  createPost(input: CreatePostInput!): BlueprintResult!
+  deletePost(id: UUID!): DeleteResult!
+  movePost(id: UUID!, parent: UUID, stage: UUID): MovePostResult!
+  reorderPosts(input: ReorderInput!): Node!
+  setEvent(post: UUID!, input: EventInput!): Post!
+  react(post: UUID!, emoji: String): Post!
+  vote(post: UUID!, options: [UUID!]!): Post!
+  addPollOption(post: UUID!, value: String!): Post!
+  updatePollOptions(post: UUID!, options: [PollOptionInput!]!): Post!
+  setPollStatus(post: UUID!, event: String!): Post!
+  updatePost(id: UUID!, about: UpdateAboutInput, tags: [String!], settings: JSON, content: JSON, responsePolicy: JSON, responseDefaults: JSON, commentsEnabled: Boolean): BlueprintResult!
+  setPostPublisher(id: UUID!, publishedBy: UUID, publishedAt: DateTime): Post
+  setPostStatus(id: UUID!, event: String!, notify: Boolean): Post!
+  updateSpace(id: UUID!, about: UpdateAboutInput, handle: String, tags: [String!], guidelines: JSON, settings: JSON, applicationForm: JSON, listed: Boolean, searchVisibility: SearchVisibility): Space!
+  reorderSubspaces(input: ReorderInput!): Space!
+  pinSubspace(id: UUID!, pinned: Boolean!): Space!
+  setTemplateDefault(scope: UUID!, slot: String!, stage: UUID, template: UUID): [TemplateDefault!]!
+  setSpaceAudience(id: UUID!, audience: Audience!): Space!
+  setSpaceStatus(id: UUID!, event: String!): Space!
+  setReferences(owner: UUID!, role: String!, targets: [UUID!]!): Node!
+  deleteSpace(id: UUID!): DeleteResult!
+  moveSpace(id: UUID!, parent: UUID!, account: UUID, autoInvite: Boolean, message: String): Space!
+  convertAgentKnowledge(agent: UUID!): Agent!
+  upsertStage(owner: UUID!, input: StageInput!): Node!
+  deleteStage(id: UUID!): Node!
+  reorderStages(input: ReorderInput!): Node!
+  setCurrentStage(space: UUID!, stage: UUID!): Space!
+  deleteTemplate(id: UUID!): DeleteResult!
+  createTemplate(scope: UUID!, kind: TemplateKind!, source: UUID, recursive: Boolean = true, blueprint: JSON, init: TemplateInitInput, about: UpdateAboutInput, settings: JSON, handle: String): BlueprintResult!
+  applyTemplate(target: UUID!, template: UUID!, mode: String!): BlueprintResult!
+  updateTemplate(input: UpdateTemplateInput!): BlueprintResult!
+  addClassification(space: UUID!, template: UUID!, label: String): BlueprintResult!
+  updateClassification(id: UUID!, label: String, settings: JSON, selected: [UUID!]): Space!
+  removeClassification(id: UUID!): Space!
+  transfer(id: UUID!, account: UUID!): Node!
+}
+
+enum CatalogueType {
+  INNOVATION_PACK
+  INNOVATION_HUB
+}
+
+enum HubSelectionMode {
+  LIST
+  VISIBILITY
+}
+
+input HubSelectionInput {
+  mode: HubSelectionMode!
+  statusFilter: [SpaceStatus!]
+}
+
+input CreateCatalogueInput {
+  account: UUID!
+  type: CatalogueType!
+  blueprint: JSON!
+  subdomain: String
+  selection: HubSelectionInput
+}
+
+input UpdateCatalogueInput {
+  id: UUID!
+  about: UpdateAboutInput
+  listed: Boolean
+  searchVisibility: SearchVisibility
+  statusFilter: [SpaceStatus!]
+}
+
+"""Relay cursor-pagination page metadata (shared by every connection)."""
+type PageInfo {
+  hasNextPage: Boolean!
+  hasPreviousPage: Boolean!
+  startCursor: String
+  endCursor: String
+}
+
+type SpaceConnection {
+  edges: [SpaceEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type SpaceEdge {
+  node: Space!
+  cursor: String!
+}
+
+type TemplateConnection {
+  edges: [TemplateEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type TemplateEdge {
+  node: Template!
+  cursor: String!
+}
+
+type ActivityConnection {
+  edges: [ActivityEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type ActivityEdge {
+  node: Activity!
+  cursor: String!
+}
+
+type NotificationConnection {
+  edges: [NotificationEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type NotificationEdge {
+  node: Notification!
+  cursor: String!
+}
+
+type ActorConnection {
+  edges: [ActorEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type ActorEdge {
+  node: Actor!
+  cursor: String!
+}
+
+type PostConnection {
+  edges: [PostEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+
+  """
+  Tag counts across the readable posts and responses before pagination, when using the unfiltered manual stage feed.
+  """
+  tagCounts: [TagCount!]
+}
+
+type PostEdge {
+  node: Post!
+  cursor: String!
+}
+
+type MemberConnection {
+  edges: [MemberEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type MemberEdge {
+  node: Member!
+  cursor: String!
+}
+
+type NodeConnection {
+  edges: [NodeEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type NodeEdge {
+  node: Node!
+  cursor: String!
+}
+
+type MembershipRequestConnection {
+  edges: [MembershipRequestEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type MembershipRequestEdge {
+  node: MembershipRequest!
+  cursor: String!
+}
+
+type FileConnection {
+  edges: [FileEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type FileEdge {
+  node: File!
+  cursor: String!
+}
+
+type AuditEntryConnection {
+  edges: [AuditEntryEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type AuditEntryEdge {
+  node: AuditEntry!
+  cursor: String!
+}
+
+type ProviderIdentityConnection {
+  edges: [ProviderIdentityEdge!]!
+  pageInfo: PageInfo!
+  totalCount: Int
+}
+
+type ProviderIdentityEdge {
+  node: ProviderIdentity!
+  cursor: String!
+}
+
+input CreateSpaceInput {
+  parent: UUID
+  account: UUID
+  plan: UUID
+  handle: String
+  blueprint: JSON!
+  template: UUID
+  tutorials: Boolean
+}
+
+enum BlueprintOmissionCode {
+  REFERENCE_UNAVAILABLE
+  DEPTH_EXCEEDED
+  SUBSPACE_UNAVAILABLE
+  POST_UNAVAILABLE
+}
+
+type BlueprintOmission {
+  path: String!
+  code: BlueprintOmissionCode!
+}
+
+type BlueprintResult {
+  node: Node!
+  omissions: [BlueprintOmission!]!
+}
+
+enum DocType {
+  EXCALIDRAW
+  RICHTEXT
+  OFFICE_TEXT
+  OFFICE_SHEET
+  OFFICE_SLIDES
+  OFFICE_DRAWING
+  PDF
+}
+
+enum DocRole {
+  CONTENT
+  RESPONSE_DEFAULT
+  STANDALONE
+}
+
+enum DocDraftPurpose {
+  CALLOUT_DRAFT
+  TEMPLATE_DRAFT
+}
+
+enum UpdatePolicy {
+  OWNER
+  ADMINS
+  CONTRIBUTORS
+}
+
+type Document implements Node {
+  id: UUID!
+  entityType: String!
+  url: String
+  updatedAt: DateTime!
+  docType: DocType!
+  engine: String!
+  role: DocRole!
+  about: About
+  contentVersion: Int!
+  contentFile: File
+  preview: File
+  versions(last: Int = 20): [FileRef!]!
+  updatePolicy: UpdatePolicy!
+  draftExpiresAt: DateTime
+  saveServiceAvailable: Boolean
+  offers: [MembershipRequest!]!
+  can: DocumentCan!
+  attestations: [Attestation!]!
+}
+
+type DocumentCan {
+  privileges: [String!]!
+  read: Boolean!
+  edit: Boolean!
+  rename: Boolean!
+  delete: Boolean!
+  share: Boolean!
+  sign: Boolean!
+}
+
+enum EditDeniedReason {
+  POLICY
+  NO_MEMBERSHIP
+  UNAUTHENTICATED
+  ARCHIVED
+  DRAFT_EXPIRED
+  INACTIVITY
+  MULTI_USER_NOT_ENTITLED
+  ROOM_CAPACITY
+  NO_OWNER
+}
+
+enum DocumentSessionKind {
+  WOPI
+  COLLAB
+}
+
+type DocumentSession {
+  kind: DocumentSessionKind!
+  editorUrl: String!
+  token: String!
+  expiresAt: DateTime!
+  editDeniedReason: EditDeniedReason
+}
+
+input CreateDocumentInput {
+  parent: UUID!
+  displayName: String
+  handle: String
+  docType: DocType!
+  role: DocRole = STANDALONE
+  blueprint: JSON
+  sourceDocument: UUID
+  file: UUID
+  draft: Boolean
+  initialMarkdown: String
+  draftPurpose: DocDraftPurpose
+}
+
+type SignatureSession {
+  attestation: Attestation!
+  preview: File!
+  redirectUrl: String
+  expiresAt: DateTime!
+}
+
+type StorageSummary {
+  usedBytes: Long!
+  quotaBytes: Long
+  maxFileSize: Long!
+  allowedMimeTypes: [String!]!
+  can: StorageCan!
+}
+
+type StorageCan {
+  upload: Boolean!
+}
+
+type UploadToken {
+  token: String!
+  url: String!
+  expiresAt: DateTime!
+  maxSize: Int!
+  allowedMime: [String!]!
+}
+
+type DeleteResult {
+  deletedId: UUID!
+  parent: Node
+}
+
+type FileCan {
+  delete: Boolean!
+}
+
+type Forum implements Node {
+  id: UUID!
+  entityType: String!
+  can: ForumCan!
+  categories: [ForumCategory!]
+}
+
+type ForumCategory implements Node {
+  id: UUID!
+  entityType: String!
+  handle: String!
+  archived: Boolean
+  can: ForumCan!
+  posts: [Post!]
+}
+
+type ForumCan {
+  privileges: [String!]!
+}
+
+type Member implements Node {
+  id: UUID!
+  entityType: String!
+  actor: Actor!
+  roles: [String!]!
+  joinedAt: DateTime
+}
+
+type RolePolicy {
+  role: String!
+  actorType: String!
+  entryModes: [String!]!
+  minHolders: Int
+  maxHolders: Int
+  holders: Int!
+}
+
+enum CandidateEntry {
+  DIRECT
+  INVITE
+}
+
+type MembershipResult {
+  node: Node
+  request: MembershipRequest
+  viewer: Viewer!
+}
+
+enum RequestDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum RequestState {
+  NEW
+  APPROVING
+  APPROVED
+  REJECTED
+  ARCHIVED
+  INVITED
+  ACCEPTING
+  ACCEPTED
+  CANCELLED
+  OPEN
+}
+
+enum WithheldRoleReason {
+  ROLE_LIMITS
+  STANDING_LOST
+  SELF_OFFER
+  OFFERER_DELETED
+}
+
+type WithheldRole {
+  role: String!
+  reason: WithheldRoleReason!
+}
+
+type JoiningSpace {
+  displayName: String!
+  url: String!
+}
+
+type MembershipRequest {
+  id: UUID!
+  offerToken: String
+  expiresAt: DateTime
+  wouldJoin: [JoiningSpace!]
+  resource: Node!
+  space: Space
+  direction: RequestDirection!
+  actor: Actor
+  email: String
+  state: RequestState
+  profileCreated: Boolean
+  roles: [String!]!
+  withheldRoles: [WithheldRole!]!
+  message: String
+  answers: JSON
+  language: String
+  createdBy: Actor
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  decidedBy: Actor
+  decidedAt: DateTime
+  availableEvents: [String!]!
+}
+
+enum InviteOutcomeKind {
+  SENT
+  ALREADY_MEMBER
+  ALREADY_INVITED
+  OPEN_APPLICATION
+  NOT_ALLOWED
+  PARENT_NOT_AUTHORIZED
+  ROLE_LIMIT_REACHED
+  ORGANIZATION_NOT_ACCEPTING_INVITATIONS
+  ORGANIZATION_LEAD_ROLE_LIMIT_REACHED
+  EXTRA_ROLE_LIMIT_REACHED
+}
+
+type InviteOutcome {
+  actor: UUID
+  email: String
+  outcome: InviteOutcomeKind!
+  request: MembershipRequest
+  noOrganizationAdmin: Boolean!
+}
+
+input InviteInput {
+  actors: [UUID!]
+  emails: [String!]
+  roles: [String!]
+  message: String
+  language: String
+}
+
+enum MembershipStatus {
+  NONE
+  MEMBER
+  INVITED
+  APPLIED
+}
+
+enum RoomKind {
+  COMMENTS
+  UPDATES
+  DIRECT
+  GROUP
+  DISCUSSION
+}
+
+type Room implements Node {
+  id: UUID!
+  entityType: String!
+  kind: RoomKind!
+  messageCount: Int!
+  lastMessageAt: DateTime
+  can: RoomCan!
+}
+
+type RoomCan {
+  createMessage: Boolean!
+  react: Boolean!
+  deleteAny: Boolean!
+}
+
+input NotificationRecipientsInput {
+  sourceKind: String!
+  purpose: String
+  entityId: UUID!
+  triggeredBy: UUID
+  context: JSON
+}
+
+type NotificationRecipientFace {
+  id: UUID!
+  displayName: String
+}
+
+type NotificationRecipientResult {
+  emailRecipients: [NotificationRecipientFace!]!
+  inAppRecipients: [NotificationRecipientFace!]!
+  pushRecipients: [NotificationRecipientFace!]!
+  triggeredBy: NotificationRecipientFace
+  endCursor: String
+  hasNextPage: Boolean!
+}
+
+enum NotificationState {
+  UNREAD
+  READ
+  ARCHIVED
+}
+
+enum NotificationMessageMediaKind {
+  IMAGE
+  FILE
+}
+
+type Notification {
+  id: UUID!
+  type: String!
+  category: NotificationCategory!
+  payload: JSON!
+  state: NotificationState!
+  createdAt: DateTime!
+  readAt: DateTime
+
+  """The current comment or space update text, if available."""
+  messageText: String
+
+  """The attachment kind for a message that carries media."""
+  messageMediaKind: NotificationMessageMediaKind
+}
+
+type Activity {
+  id: UUID!
+  type: String!
+  actor: Actor
+  subject: Node
+  space: Space
+  payload: JSON!
+  createdAt: DateTime!
+
+  """The current comment or space update text, if available."""
+  messageText: String
+}
+
+type PushSubscription {
+  id: UUID!
+  transport: String!
+  status: String!
+  userAgent: String
+}
+
+type UnreadCounts {
+  notifications: Int!
+  byCategory: [CategoryCount!]!
+}
+
+type CategoryCount {
+  category: NotificationCategory!
+  count: Int!
+}
+
+type Entitlement {
+  name: String!
+  limit: Int
+  usage: Int
+}
+
+type CanCreate {
+  kind: String!
+  allowed: Boolean!
+  reason: CanCreateReason
+  byEntitlement: [EntitlementAvailability!]!
+}
+
+type EntitlementAvailability {
+  name: String!
+  allowed: Boolean!
+  reason: CanCreateReason
+  remaining: Int
+}
+
+type EntitlementInfo {
+  name: String!
+  usagePriority: Int
+  effectiveEntitlement: String
+  creationKinds: [EntitlementCreationKind!]!
+}
+
+type EntitlementCreationKind {
+  entityType: String!
+  kind: String!
+}
+
+enum CanCreateReason {
+  PRIVILEGE
+  ENTITLEMENT
+}
+
+input PlanInput {
+  id: UUID
+  name: String!
+  scope: PlanScope!
+  tier: String
+  sortOrder: Int
+  enabled: Boolean
+  requiresContact: Boolean
+  autoAssignTo: [String!]
+  pricing: JSON
+  entitlements: JSON
+}
+
+input PlanAssignInput {
+  plan: UUID!
+  target: UUID!
+  expiresAt: DateTime
+  externalRef: String
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PostOrder {
+  MANUAL
+  NEWEST
+  OLDEST
+  MOST_ACTIVE
+}
+
+type Post implements Node {
+  id: UUID!
+  entityType: String!
+  handle: String!
+  url: String
+  about: About!
+  tags: [String!]!
+  links: [Link!]!
+  stage: Stage
+  columnPolicy: StagePolicy
+  columns: [Stage!]!
+  sortOrder: Int!
+  status: PostStatus!
+  availableEvents: [String!]!
+  publishedAt: DateTime
+  publishedBy: Actor
+  author: Actor
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  contentKind: String!
+  responseKind: String
+  responsePolicy: JSON
+  responseDefaults: JSON
+  responses(first: Int = 3, after: String, stage: UUID, lane: UUID, mine: Boolean = false, order: PostOrder = MANUAL): PostConnection!
+  responseCount: Int!
+  commentsEnabled: Boolean!
+  reactions: ReactionSummary!
+  content: PostContent
+  room: Room
+  can: PostCan!
+  parentPost: Post
+  space: Space
+}
+
+type PostCan {
+  privileges: [String!]!
+  read: Boolean!
+  update: Boolean!
+  delete: Boolean!
+  respond: Boolean!
+  readAllResponses: Boolean!
+  moderateResponses: Boolean!
+  comment: Boolean!
+  react: Boolean!
+  vote: Boolean!
+  move: Boolean!
+  moveTask: Boolean!
+  publish: Boolean!
+  share: Boolean!
+  saveAsTemplate: Boolean!
+  manageColumns: Boolean!
+}
+
+type Reactor {
+  actor: Actor!
+  emoji: String!
+  at: DateTime!
+}
+
+type ReactionSummary {
+  total: Int!
+  emojis: [String!]!
+  myReactionEmoji: String
+  allowed: [String!]!
+  reactors: [Reactor!]
+}
+
+type MovePostResult {
+  post: Post
+  from: Stage
+  to: Stage
+  fromParent: Post
+}
+
+input CreatePostInput {
+  parent: UUID!
+  stage: UUID
+  handle: String
+  blueprint: JSON!
+  template: UUID
+  publish: Boolean
+  notify: Boolean
+}
+
+input EventInput {
+  startsAt: DateTime
+  endsAt: DateTime
+  startsOn: Date
+  endsOn: Date
+  timezone: String
+  allDay: Boolean
+  location: String
+  type: String
+  rollUp: Boolean
+}
+
+input PollOptionInput {
+  id: UUID
+  value: String!
+  sortOrder: Int
+}
+
+scalar Date
+
+union PostContent = DocumentContent | LinkContent | GalleryContent | PollContent | EventContent | ContributorsContent | SpacesContent | FormContent | FormResponseContent | TaskBoardContent
+
+type DocumentContent {
+  document: Document!
+}
+
+type LinkContent {
+  link: Link!
+}
+
+type GalleryContent {
+  images: [FileRef!]!
+}
+
+type PollContent {
+  question: String!
+  status: PollStatus!
+  deadline: DateTime
+  options: [PollOption!]!
+  settings: JSON
+  totalVotes: Int
+  myVotes: [UUID!]!
+}
+
+enum PollStatus {
+  OPEN
+  CLOSED
+}
+
+type PollOption {
+  id: UUID!
+  value: String!
+  sortOrder: Int!
+  votes: Int
+  percentage: Int
+  voters: [Actor!]
+  mine: Boolean!
+}
+
+type CalendarLink {
+  provider: String!
+  url: String!
+}
+
+type EventContent {
+  calendarLinks: [CalendarLink!]!
+  startsAt: DateTime
+  endsAt: DateTime
+  startsOn: Date
+  endsOn: Date
+  allDay: Boolean!
+  timezone: String
+  location: String
+  type: String
+  rollUp: Boolean!
+}
+
+type ContributorsContent {
+  settings: JSON
+  selectedIds: [UUID!]
+  contributors: [Actor!]
+  counts: [TypeCount!]
+  contributorDetails(actorType: String): [ContributorDetail!]
+}
+
+type ContributorDetail {
+  actor: Actor!
+  roleLabel: String!
+  joinedDate: DateTime
+}
+
+type TypeCount {
+  type: String!
+  count: Int!
+}
+
+type SpacesContent {
+  settings: JSON
+  selectedIds: [UUID!]
+  spaces: [Space!]!
+  hasHiddenSpaces: Boolean!
+}
+
+type FormResponseContent {
+  answers: JSON!
+}
+
+type FormContent {
+  questions: JSON!
+  responseCount: Int!
+  myResponseCount: Int!
+}
+
+type TaskBoardContent {
+  columns: [Stage!]!
+  tasks: [Post!]!
+}
+
+type Config {
+  platformId: UUID!
+  languages: [String!]!
+  defaultLanguage: String!
+  authProviders: [String!]!
+  features: JSON!
+  authentication: ConfigAuthentication!
+  matrix: ConfigMatrix!
+  telemetry: ConfigTelemetry
+  pointers: ConfigPointers!
+  activityKinds: [ActivityKindInfo!]!
+  visualConstraints: [VisualConstraint!]!
+  links: [ConfigLink!]!
+  iframeAllowlist: [String!]!
+  geo: ConfigGeo
+  vapidPublicKey: String
+  versions: ConfigVersions
+  storage: StorageLimits!
+  choiceSets: [ChoiceSetRef!]!
+  postKinds: [PostKindInfo!]!
+  aiEngines: [AiEngine!]!
+  assistantCapabilities: [Capability!]!
+  notificationKinds: [NotificationKindInfo!]!
+  entitlementCatalog: [EntitlementInfo!]!
+}
+
+type ActivityKindInfo {
+  type: String!
+  payloadSchema: JSON
+}
+
+type NotificationDebounce {
+  quiet: Int!
+  max: Int!
+}
+
+type NotificationKindInfo {
+  payloadSchema: JSON
+  debounce(channel: String!): NotificationDebounce!
+  type: String!
+  category: NotificationCategory!
+  channels: [String!]!
+  defaults: JSON!
+  locked: [String!]!
+}
+
+type ConfigLink {
+  key: String!
+  url: String!
+}
+
+type ConfigAuthentication {
+  kratosPublicUrl: String!
+  issuer: String
+}
+
+type ConfigMatrix {
+  homeserverUrl: String!
+  serverName: String!
+  sessionBaseUrl: String!
+}
+
+type ConfigVersions {
+  server: String
+}
+
+type ConfigGeo {
+  enabled: Boolean!
+  endpoint: String
+}
+
+type ConfigTelemetry {
+  environment: String
+  sentry: SentryConfig
+  apm: ApmConfig
+}
+
+type SentryConfig {
+  enabled: Boolean!
+  endpoint: String
+  submitPII: Boolean!
+  environment: String
+}
+
+type ApmConfig {
+  rumEnabled: Boolean!
+  endpoint: String
+}
+
+type ConfigPointers {
+  forumSpace: UUID
+  releasesCategory: UUID
+  guidanceVirtualContributor: UUID
+  licensing: UUID!
+}
+
+type VisualConstraint {
+  name: String!
+  minWidth: Int!
+  maxWidth: Int!
+  minHeight: Int!
+  maxHeight: Int!
+  aspectRatio: Float!
+  minAspectRatio: Float!
+  maxAspectRatio: Float!
+  allowedTypes: [String!]!
+}
+
+type StorageLimits {
+  maxFileSize: Long!
+  allowedMime: [String!]!
+}
+
+type ChoiceSetRef {
+  id: UUID!
+  namespace: String!
+  name: String!
+  mode: String!
+  values: [Choice!]
+}
+
+type PostKindInfo {
+  kind: String!
+  role: String!
+  templatable: Boolean!
+  computed: Boolean!
+  blueprintSchema: JSON
+  settingsSchema: JSON
+}
+
+type AiEngine {
+  name: String!
+  displayName: String
+  capabilities: JSON!
+  enabled: Boolean!
+  isExternal: Boolean
+  isUsingOpenWeightsModel: Boolean
+  isInteractionDataUsedForTraining: Boolean
+  areAnswersRestrictedToBodyOfKnowledge: String
+  canAccessWebWhenAnswering: Boolean
+  hostingLocation: String
+  additionalTechnicalDetails: String
+}
+
+type Capability {
+  name: String!
+  displayName: String!
+  description: String
+  kind: CapabilityKind!
+}
+
+enum CapabilityKind {
+  READ
+  WRITE_ADDITIVE
+  WRITE_DESTRUCTIVE
+}
+
+enum NotificationCategory {
+  MESSAGES
+  SPACE_MEMBER
+  SPACE_ADMIN
+  PLATFORM
+  ORGANIZATION
+  VIRTUAL_CONTRIBUTOR
+}
+
+type Choice {
+  id: UUID!
+  value: String!
+  description: String
+  sortOrder: Int!
+  settings: JSON
+}
+
+enum SearchResultType {
+  SPACE
+  SUBSPACE
+  CALLOUT
+  POST
+  WHITEBOARD
+  MEMO
+  COLLABORA_DOCUMENT
+  USER
+  ORGANIZATION
+}
+
+input SearchInput {
+  terms: [String!]!
+  scope: UUID
+  stage: UUID
+  categories: [String!]
+  types: [SearchResultType!]
+  size: Int = 4
+  cursors: JSON
+}
+
+type SearchBucket {
+  category: String!
+  total: Int
+  cursor: String
+  hits: [SearchHit!]!
+}
+
+type SearchHit {
+  node: Node
+  room: Room
+  score: Float!
+  matched: [String!]!
+  snippet: String
+  space: Space
+  parentPost: Post
+}
+
+enum SearchVisibility {
+  PUBLIC
+  ACCOUNT
+  HIDDEN
+}
+
+input ReorderInput {
+  parent: UUID!
+  ids: [UUID!]!
+}
+
+input AboutFacetInput {
+  namespace: String!
+  name: String!
+  value: JSON!
+}
+
+input StageInput {
+  id: UUID
+  name: String
+  description: String
+  settings: JSON
+}
+
+type Subscription {
+  activityCreated(scope: UUID!, types: [String!]): Activity!
+  responseCreated(post: UUID!): Post!
+  postChanged(post: UUID!): Post!
+  forumDiscussionCreated(forum: UUID!): Post!
+  notificationsUnreadCount: Int!
+}
+
+input TemplateSectionInit {
+  value: JSON!
+  links: [TemplateSectionLinkInit!]
+}
+
+input TemplateSectionLinkInit {
+  uri: String!
+  title: String
+  description: String
+  file: UUID
+}
+
+input TemplateChoiceSetInit {
+  settings: JSON
+  values: [TemplateChoiceInit!]!
+}
+
+input TemplateChoiceInit {
+  key: String!
+  value: String!
+  description: String
+}
+
+input TemplateDocumentInitInput {
+  displayName: String
+  handle: String
+  docType: DocType!
+  role: DocRole = STANDALONE
+  blueprint: JSON
+  sourceDocument: UUID
+  file: UUID
+  draft: Boolean
+}
+
+input TemplateInitInput {
+  document: TemplateDocumentInitInput
+  section: TemplateSectionInit
+  choiceSet: TemplateChoiceSetInit
+}
+
+input UpdateTemplateInput {
+  id: UUID!
+  source: UUID
+  recursive: Boolean = true
+  blueprint: JSON
+  about: UpdateAboutInput
+  tags: [String!]
+  settings: JSON
+  init: TemplateInitInput
+}
+
+type Viewer {
+  id: UUID!
+  actor: Actor
+  apiKeys: [ApiKey!]!
+  session: SessionInfo!
+  pageStatus: ViewerPageStatus
+  secondFactorRequirement: SecondFactorRequirement!
+  matrix: MatrixAccess
+  language: String
+  homeSpace: Space
+  account: AccountSummary
+  platformPrivileges: [String!]!
+  platformRoles: [String!]!
+  recentSpaces(first: Int = 5): [RecentSpace!]!
+  pendingInvitations: [MembershipRequest!]!
+  pendingApplications: [MembershipRequest!]!
+  unread: UnreadCounts!
+  pushSubscriptions: [PushSubscription!]!
+}
+
+type ViewerPageStatus {
+  unread: UnreadCounts
+  pendingInvitations: [MembershipRequest!]
+  pendingApplications: [MembershipRequest!]
+  secondFactorRequirement: SecondFactorRequirement
+}
+
+type SecondFactorRequirement {
+  covered: Boolean!
+  deadline: DateTime
+  satisfied: Boolean!
+  secondWayNeeded: Boolean!
+}
+
+type MatrixAccess {
+  userId: String!
+  sessionBaseUrl: String!
+  expiresAt: DateTime!
+}
+
+type RecentSpace {
+  space: Space!
+  lastParticipatedAt: DateTime!
+}
+
+type SessionInfo {
+  authenticated: Boolean!
+  issuedAt: DateTime
+  fresh: Boolean!
+  authMethods: [String!]!
+}
+
+type AccountSummary {
+  id: UUID!
+  host: Actor
+  canAcceptTransfer: Boolean!
+  planAssignments: [PlanAssignment!]!
+  hosted: HostedResources!
+  externalSubscriptionLinked: Boolean!
+  entitlements: [Entitlement!]
+  canCreate: [CanCreate!]!
+}
+
+type PlanAssignment {
+  id: UUID!
+  plan: Plan!
+  assignedAt: DateTime!
+  expiresAt: DateTime
+  externalRef: String
+}
+
+type Plan {
+  id: UUID!
+  name: String!
+  scope: PlanScope!
+  tier: String
+  sortOrder: Int!
+  enabled: Boolean!
+  requiresContact: Boolean!
+  autoAssignTo: [String!]!
+  pricing: JSON
+  entitlements: [Entitlement!]!
+}
+
+enum PlanScope {
+  ACCOUNT
+  SPACE
+}
+
+type HostedResources {
+  agents: [Agent!]!
+  spaces: [Space!]!
+  packs: [InnovationPack!]!
+  homepages: [InnovationHub!]!
+}
+
+type Query {
+  actors(filter: ActorFilter, first: Int = 20, after: String): ActorConnection!
+  deletePreflight(id: UUID!): DeletePreflight!
+  auditEntries(subject: UUID, initiator: UUID, category: String, from: DateTime, to: DateTime, first: Int = 20, after: String): AuditEntryConnection!
+  identities(verification: IdentityVerificationFilter = ALL, first: Int = 20, after: String): ProviderIdentityConnection!
+  spaceTags(space: UUID!, stage: UUID): [TagCount!]!
+  subtree(root: UUID!, maxDepth: Int!, includeRoot: Boolean = false, types: [String!], kinds: [String!], kindTypes: [String!], stopAt: [String!], first: Int = 500, after: String): NodeConnection
+  walk(root: UUID!, types: [String!]!, maxDepth: Int, first: Int = 500, after: String): NodeConnection!
+  resolve(url: String!): ResolveResult!
+  node(id: UUID!): Node
+  readMeta(ids: [UUID!]!): [ReadMetaEntry!]!
+  spaces(filter: SpaceFilter, order: SpaceOrder = PROMOTED_OLDEST, first: Int = 500, after: String): SpaceConnection!
+  library(filter: LibraryFilter!, first: Int = 20, after: String): NodeConnection!
+  templates(scope: UUID!, kind: TemplateKind): [Template!]!
+  templateDefaults(scope: UUID!): [TemplateDefault!]!
+  files(resource: UUID!, includeSubspaces: Boolean = false, first: Int = 20, after: String): FileConnection!
+  members(resource: UUID!, role: String, actorType: String, terms: String, first: Int = 500, after: String): MemberConnection!
+  rolePolicies(resource: UUID!): [RolePolicy!]!
+  candidates(resource: UUID!, role: String!, entry: CandidateEntry!, actorType: String, terms: String, first: Int = 20, after: String): ActorConnection!
+  requests(resource: UUID, actor: UUID, state: RequestState, first: Int = 20, after: String): MembershipRequestConnection!
+
+  """
+  Find actors eligible to read the room, filtered by display-name prefix.
+  """
+  mentionCandidates(room: UUID!, prefix: String!, first: Int!, after: String): ActorConnection!
+  notificationRecipients(eventData: NotificationRecipientsInput!, first: Int = 20, after: String): NotificationRecipientResult!
+  notifications(categories: [NotificationCategory!], first: Int = 20, after: String): NotificationConnection!
+  activity(space: UUID, mine: Boolean, roles: [String!], types: [String!], excludeTypes: [String!], first: Int = 20, after: String): ActivityConnection!
+  spaceActivity(space: UUID!, types: [String!], first: Int = 20, after: String): ActivityConnection!
+  plans(scope: PlanScope): [Plan!]!
+  post(id: UUID!): Post
+  spacePosts(space: UUID!, stage: UUID, kinds: [String!], responseKinds: [String!], tags: [String!], labels: [UUID!], order: PostOrder = MANUAL, first: Int = 20, after: String): PostConnection!
+  spaceEvents(space: UUID!, from: DateTime, to: DateTime, includeSubspaces: Boolean = true, first: Int = 500, after: String): PostConnection!
+  myTasks(first: Int = 20, after: String): PostConnection!
+  config: Config!
+  search(input: SearchInput!): [SearchBucket!]!
+  viewer: Viewer!
+}

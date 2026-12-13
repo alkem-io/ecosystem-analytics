@@ -18,6 +18,8 @@ import { getLogger } from './logging/logger.js';
 import type { ApiError } from './types/api.js';
 import type { AppId } from './access/policy.js';
 import { accessGate } from './access/middleware.js';
+import { maintenanceGate } from './maintenance.js';
+import { signInStatus } from './auth/oidc/readiness.js';
 
 /**
  * Build an Express app exposing the BFF `/api` + (in production) a static SPA.
@@ -60,6 +62,8 @@ export function createApp(appId: AppId, staticDirRelative = '../frontend/dist') 
   );
   app.use(cookieParser());
   app.use(express.json());
+  // Maintenance mode: before the access gate and every router, so nothing reaches Alkemio.
+  app.use(maintenanceGate);
   // Feature 026: the access gate — before EVERY router, so no route can forget it and
   // a refusal happens before any handler, cache read or SSE stream (research R8).
   app.use(accessGate);
@@ -86,11 +90,18 @@ export function createApp(appId: AppId, staticDirRelative = '../frontend/dist') 
   // Feature flags + environment info (public, no auth required).
   // `alkemioServerUrl` lets the login screens display which environment they
   // connect to (user feedback) — shown before sign-in, so it must be public.
-  app.get('/api/features', (_req, res) => {
+  // `maintenance` and `signIn` tell the sign-in screens whether to offer sign-in at all.
+  app.get('/api/features', async (_req, res) => {
     const config = loadConfig();
+    // Never probe the issuer in maintenance mode: nothing is offered then anyway.
+    const signIn = config.maintenance.enabled
+      ? { available: false }
+      : await signInStatus().catch(() => ({ available: true }));
     res.json({
       aiQueryEnabled: config.features.aiQueryEnabled,
       alkemioServerUrl: config.alkemioServerUrl,
+      maintenance: config.maintenance.enabled,
+      signIn: { available: signIn.available },
     });
   });
 

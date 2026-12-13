@@ -4,7 +4,7 @@ import { initDatabase, getDatabase } from '../cache/db.js';
 import { setCacheEntry, GEO_CACHE_SPACE_ID } from '../cache/cache-service.js';
 import { fetchGemeenteLocations, getGemeenteLocations } from './gemeente-geo-service.js';
 import { loadVngRegistry } from './vng-registry.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 import type { AuthContext } from '../auth/middleware.js';
 
 /**
@@ -41,7 +41,7 @@ function page(nameIds: string[], hasNextPage = false, endCursor?: string) {
 }
 
 function makeSdk(impl: (vars: { after?: string }) => unknown): Sdk {
-  return { GemeenteLocations: vi.fn(impl) } as unknown as Sdk;
+  return { organizations: vi.fn(impl) } as unknown as Sdk;
 }
 
 beforeEach(() => initDatabase());
@@ -122,7 +122,7 @@ describe('fetchGemeenteLocations', () => {
     const set = await fetchGemeenteLocations(auth, sdk);
 
     expect(set.withLocation).toBe(342);
-    expect(sdk.GemeenteLocations).toHaveBeenCalledTimes(2);
+    expect(sdk.organizations).toHaveBeenCalledTimes(2);
   });
 
   it('retries unfiltered when the nameID filter matches too few gemeentes', async () => {
@@ -137,9 +137,9 @@ describe('fetchGemeenteLocations', () => {
     const set = await fetchGemeenteLocations(auth, sdk);
 
     expect(set.withLocation).toBe(342);
-    expect(sdk.GemeenteLocations).toHaveBeenCalledTimes(2);
+    expect(sdk.organizations).toHaveBeenCalledTimes(2);
     // The retry must drop the filter.
-    const secondCallVars = (sdk.GemeenteLocations as unknown as ReturnType<typeof vi.fn>).mock.calls[1][0];
+    const secondCallVars = (sdk.organizations as unknown as ReturnType<typeof vi.fn>).mock.calls[1][0];
     expect(secondCallVars.filter).toBeUndefined();
   });
 });
@@ -161,7 +161,7 @@ describe('getGemeenteLocations (cache path)', () => {
     expect(result.cached).toBe(true);
     expect(result.stale).toBe(false);
     expect(result.set.fetchedAt).toBe('2026-08-01T00:00:00.000Z');
-    expect(sdk.GemeenteLocations).not.toHaveBeenCalled();
+    expect(sdk.organizations).not.toHaveBeenCalled();
   });
 
   it('sweeps and caches on a cold start', async () => {
@@ -172,7 +172,7 @@ describe('getGemeenteLocations (cache path)', () => {
 
     const second = await getGemeenteLocations(auth, 'user-a', 'vng', sdk);
     expect(second.cached).toBe(true);
-    expect(sdk.GemeenteLocations).toHaveBeenCalledTimes(1);
+    expect(sdk.organizations).toHaveBeenCalledTimes(1);
   });
 
   it('serves the STALE set when the refresh fails — FR-030a', async () => {
@@ -223,7 +223,7 @@ describe('getGemeenteLocations (cache path)', () => {
     const result = await getGemeenteLocations(auth, 'user-b', 'vng', sdk);
 
     expect(result.cached).toBe(false);
-    expect(sdk.GemeenteLocations).toHaveBeenCalled();
+    expect(sdk.organizations).toHaveBeenCalled();
   });
 
   it('caches a partial sweep with a SHORT ttl so recovery is picked up', async () => {

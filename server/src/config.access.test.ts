@@ -11,15 +11,15 @@ import { parseAccessConfig } from './config.js';
 vi.mock('dotenv', () => ({ default: { config: () => ({}) } }));
 
 const LIM = {
-  path: ['programmagroei', 'landelijkinnovatiemonitor'],
-  key: 'programmagroei/landelijkinnovatiemonitor',
+  path: ['kenniscentruminnovatie', 'landelijkinnovatiemonitor'],
+  key: 'kenniscentruminnovatie/landelijkinnovatiemonitor',
 };
-const PG = { path: ['programmagroei'], key: 'programmagroei' };
+const PG = { path: ['kenniscentruminnovatie'], key: 'kenniscentruminnovatie' };
 
 describe('parseAccessConfig', () => {
   const valid = {
     explorer: 'none',
-    vng: 'programmagroei/landelijkinnovatiemonitor',
+    vng: 'kenniscentruminnovatie/landelijkinnovatiemonitor',
     govtech: 'none',
   };
 
@@ -37,15 +37,15 @@ describe('parseAccessConfig', () => {
   it('parses several viewer Spaces and an admin set', () => {
     const cfg = parseAccessConfig({
       ...valid,
-      vng: 'programmagroei, programmagroei/landelijkinnovatiemonitor',
-      vng_admin: 'programmagroei',
+      vng: 'kenniscentruminnovatie, kenniscentruminnovatie/landelijkinnovatiemonitor',
+      vng_admin: 'kenniscentruminnovatie',
       vng_display_name: 'Kenniscentrum',
       vng_display_names: 'Monitor',
     });
     expect(cfg.apps.vng.sets).toEqual({
       viewers: [PG, LIM],
       admins: [PG],
-      setKey: `v:programmagroei,${LIM.key}|a:programmagroei`,
+      setKey: `v:kenniscentruminnovatie,${LIM.key}|a:kenniscentruminnovatie`,
     });
     expect(cfg.apps.vng.displayNames).toEqual(['Kenniscentrum', 'Monitor']);
   });
@@ -53,7 +53,7 @@ describe('parseAccessConfig', () => {
   it('accepts an Alkemio URL as a viewer Space', () => {
     const cfg = parseAccessConfig({
       ...valid,
-      vng: 'https://alkem.io/programmagroei/challenges/landelijkinnovatiemonitor',
+      vng: 'https://alkem.io/kenniscentruminnovatie/challenges/landelijkinnovatiemonitor',
     });
     expect(cfg.apps.vng.sets?.viewers).toEqual([LIM]);
   });

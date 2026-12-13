@@ -1,7 +1,7 @@
 /** Feature 027 — `GET /api/vng/scope` over real HTTP (contracts/api-admin.md §1). */
 process.env.DB_PATH = ':memory:';
 process.env.EXPLORER_ACCESS_GATE = 'none';
-process.env.VNG_ACCESS_GATE = 'programmagroei';
+process.env.VNG_ACCESS_GATE = 'kenniscentruminnovatie';
 process.env.GOVTECH_ACCESS_GATE = 'none';
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
 

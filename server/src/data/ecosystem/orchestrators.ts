@@ -9,7 +9,7 @@
  *
  * Keyed by innovation-hub nameID → orchestrator Space nameID.
  *
- * NOTE: `programmagroei` ("Kenniscentrum Innovatie") is NOT one of the Spaces `vih-test`
+ * NOTE: `kenniscentruminnovatie` ("Kenniscentrum Innovatie") is NOT one of the Spaces `vih-test`
  * lists — verified against the live platform. That is expected and handled: the
  * Ecosystem tab fetches the resolved orchestrator in addition to the hub's Spaces.
  *
@@ -18,8 +18,8 @@
  * this table is meant to be replaced by.
  */
 export const BUILT_IN_ORCHESTRATORS: Readonly<Record<string, string>> = Object.freeze({
-  'vih-test': 'programmagroei',
-  vih: 'programmagroei',
+  'vih-test': 'kenniscentruminnovatie',
+  vih: 'kenniscentruminnovatie',
 });
 
 /** The built-in default for a hub, or `null` when the table does not know it. */

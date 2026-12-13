@@ -5,7 +5,7 @@
  */
 process.env.DB_PATH = ':memory:';
 process.env.EXPLORER_ACCESS_GATE = 'none';
-process.env.VNG_ACCESS_GATE = 'programmagroei';
+process.env.VNG_ACCESS_GATE = 'kenniscentruminnovatie';
 process.env.VNG_ADMIN_GATE = 'beheer';
 process.env.GOVTECH_ACCESS_GATE = 'none';
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
@@ -132,7 +132,7 @@ describe('GET /access', () => {
   it('gives a manager both lists and their own standing', async () => {
     const r = await http.call('vng', '/api/vng/admin/access', { cookie: asManager() });
     expect(r.status).toBe(200);
-    expect(r.json.viewers.map((v: { key: string }) => v.key)).toEqual(['programmagroei']);
+    expect(r.json.viewers.map((v: { key: string }) => v.key)).toEqual(['kenniscentruminnovatie']);
     expect(r.json.admins.map((v: { key: string }) => v.key)).toEqual(['beheer']);
     expect(r.json.me).toEqual({ displayName: 'Mia Manager', viewer: true, manager: true });
   });
@@ -140,7 +140,7 @@ describe('GET /access', () => {
   it('reports a Space the probe did not find as exists: "no"', async () => {
     const { probeGate } = await import('../access/probe.js');
     await probeGate({ path: ['beheer'], key: 'beheer' }, '', {
-      sdk: { accessGateProbeL0: async () => ({ data: { lookupByName: { space: null } } }) } as never,
+      sdk: { spaceMembership: async () => ({ data: { space: null } }) } as never,
       alkemioServerUrl: 'https://alkem.io',
     });
     const r = await http.call('vng', '/api/vng/admin/access', { cookie: asManager() });
@@ -244,12 +244,12 @@ describe('Included Spaces — consistent answers', () => {
     const real = alkemio.sdk();
     vi.mocked(createAlkemioSdk).mockResolvedValueOnce({
       ...real,
-      AdminSpaceClassifications: async (vars: { nameId: string }) => {
+      adminSpaceByHandle: async (vars: { nameId: string }) => {
         if (!raced) {
           raced = true;
           saveIncludedSpaces({ baseRevision: 1, nameIds: ['openstad'], actor: { userId: 'u2', displayName: 'Sam' } });
         }
-        return real.AdminSpaceClassifications(vars);
+        return real.adminSpaceByHandle(vars);
       },
     } as never);
     const r = await http.call('vng', '/api/vng/admin/included-spaces', { cookie: asManager() });
@@ -561,9 +561,9 @@ describe('classifications (US5)', () => {
     vi.mocked(createAlkemioSdk).mockResolvedValueOnce({
       ...real,
       // 1: validation, 2: before the first write — everything after that fails.
-      AdminSpaceClassifications: async (vars: { nameId: string }) => {
+      adminSpaceByHandle: async (vars: { nameId: string }) => {
         if (++reads > 2) throw new Error('socket hang up');
-        return real.AdminSpaceClassifications(vars);
+        return real.adminSpaceByHandle(vars);
       },
     } as never);
     const w = await write(cookie, 'signalen', [
@@ -646,7 +646,7 @@ describe('access Spaces — the "Toegang" tab', () => {
   it('shows the configured sets as editable, from the configuration', async () => {
     const r = await http.call('vng', '/api/vng/admin/access', { cookie: asManager() });
     expect(r.json).toMatchObject({ editable: true, source: 'config', revision: 0 });
-    expect(r.json.viewers.map((s: { key: string }) => s.key)).toEqual(['programmagroei']);
+    expect(r.json.viewers.map((s: { key: string }) => s.key)).toEqual(['kenniscentruminnovatie']);
     expect(r.json.admins.map((s: { key: string }) => s.key)).toEqual(['beheer']);
   });
 
@@ -654,34 +654,34 @@ describe('access Spaces — the "Toegang" tab', () => {
     const cookie = managerOfBeheer();
     const r = await put(cookie, {
       baseRevision: 0,
-      viewers: ['programmagroei', 'https://alkem.io/innovatiemonitor'],
+      viewers: ['kenniscentruminnovatie', 'https://alkem.io/innovatiemonitor'],
       admins: ['beheer', 'innovatiemonitor'],
     });
     expect(r.status).toBe(200);
     expect(r.json).toMatchObject({ source: 'settings', revision: 1, updatedByName: 'Mia Manager' });
-    expect(r.json.viewers.map((s: { key: string }) => s.key)).toEqual(['programmagroei', 'innovatiemonitor']);
+    expect(r.json.viewers.map((s: { key: string }) => s.key)).toEqual(['kenniscentruminnovatie', 'innovatiemonitor']);
     expect(r.json.admins.map((s: { key: string; displayName: string }) => s.displayName)).toEqual([
       'beheer',
       'Innovatiemonitor',
     ]);
     // The sign-in screen's public list follows.
     const pub = await http.call('vng', '/api/auth/access/spaces?app=vng');
-    expect(pub.json.spaces.map((s: { key: string }) => s.key)).toEqual(['programmagroei', 'innovatiemonitor']);
+    expect(pub.json.spaces.map((s: { key: string }) => s.key)).toEqual(['kenniscentruminnovatie', 'innovatiemonitor']);
     const h = await http.call('vng', '/api/vng/admin/history', { cookie });
     expect(h.json.entries[0]).toMatchObject({
       type: 'access',
       actorName: 'Mia Manager',
-      from: { viewers: [{ key: 'programmagroei' }], admins: [{ key: 'beheer' }] },
+      from: { viewers: [{ key: 'kenniscentruminnovatie' }], admins: [{ key: 'beheer' }] },
       to: { admins: [{ key: 'beheer' }, { key: 'innovatiemonitor', displayName: 'Innovatiemonitor' }] },
     });
     // A stale revision is a conflict, and changes nothing.
-    const stale = await put(cookie, { baseRevision: 0, viewers: ['programmagroei'], admins: ['beheer'] });
+    const stale = await put(cookie, { baseRevision: 0, viewers: ['kenniscentruminnovatie'], admins: ['beheer'] });
     expect(stale).toMatchObject({ status: 409, json: { error: 'CONFLICT', revision: 1 } });
   });
 
   it('reports a conflict, not success, when someone else saved while the checks ran', async () => {
     const cookie = managerOfBeheer();
-    const mine = { viewers: ['programmagroei'], admins: ['beheer'] };
+    const mine = { viewers: ['kenniscentruminnovatie'], admins: ['beheer'] };
     expect((await put(cookie, { baseRevision: 0, ...mine })).json.revision).toBe(1);
     // The same sets again (a no-op) — but another manager saves during the probe.
     let raced = false;
@@ -698,7 +698,7 @@ describe('access Spaces — the "Toegang" tab', () => {
 
   it('refuses sets that would lock the saving manager out, and stores nothing', async () => {
     const cookie = managerOfBeheer();
-    const r = await put(cookie, { baseRevision: 0, viewers: ['programmagroei'], admins: ['innovatiemonitor'] });
+    const r = await put(cookie, { baseRevision: 0, viewers: ['kenniscentruminnovatie'], admins: ['innovatiemonitor'] });
     expect(r).toMatchObject({ status: 409, json: { error: 'WOULD_LOCK_OUT' } });
     expect(getDatabase().prepare('SELECT COUNT(*) AS n FROM access_sets').get()).toEqual({ n: 0 });
     expect((await http.call('vng', '/api/vng/admin/access', { cookie })).json.source).toBe('config');
@@ -706,15 +706,15 @@ describe('access Spaces — the "Toegang" tab', () => {
 
   it('refuses an empty set, an unknown Space, a duplicate and an unreadable item', async () => {
     const cookie = managerOfBeheer();
-    expect((await put(cookie, { baseRevision: 0, viewers: ['programmagroei'], admins: [] })).json).toMatchObject({
+    expect((await put(cookie, { baseRevision: 0, viewers: ['kenniscentruminnovatie'], admins: [] })).json).toMatchObject({
       error: 'EMPTY_SET',
       role: 'admins',
     });
     expect(
-      (await put(cookie, { baseRevision: 0, viewers: ['programmagroei', 'bestaat-niet'], admins: ['beheer'] })).json,
+      (await put(cookie, { baseRevision: 0, viewers: ['kenniscentruminnovatie', 'bestaat-niet'], admins: ['beheer'] })).json,
     ).toMatchObject({ error: 'NOT_FOUND', item: 'bestaat-niet' });
     expect(
-      (await put(cookie, { baseRevision: 0, viewers: ['programmagroei', 'programmagroei'], admins: ['beheer'] })).json,
+      (await put(cookie, { baseRevision: 0, viewers: ['kenniscentruminnovatie', 'kenniscentruminnovatie'], admins: ['beheer'] })).json,
     ).toMatchObject({ error: 'DUPLICATE' });
     expect((await put(cookie, { baseRevision: 0, viewers: ['a b c'], admins: ['beheer'] })).json).toMatchObject({
       error: 'UNPARSEABLE',

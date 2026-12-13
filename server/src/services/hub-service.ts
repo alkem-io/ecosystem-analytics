@@ -3,19 +3,19 @@
  *
  * Lists the innovation hubs the platform exposes and resolves a hub's listed
  * spaces (its `spaceListFilter`) — the input set for the VNG graph/details/dashboard
- * (FR-009). One query (`InnovationHubs`) returns hubs + their spaces; both routes
+ * (FR-009). One query (`hubs`) returns hubs + their spaces; both routes
  * derive from it.
  */
 import { createAlkemioSdk } from '../graphql/client.js';
 import { getLogger } from '../logging/logger.js';
 import type { AuthContext } from '../auth/middleware.js';
 import type {
-  InnovationHubsQuery,
-  InnovationHubByIdQuery,
-} from '../graphql/generated/alkemio-schema.js';
+  HubsResult,
+  HubByIdResult,
+} from '../graphql/sdk.js';
 
 /** The common InnovationHub shape returned by both the list and by-id queries. */
-type RawHub = InnovationHubsQuery['platform']['library']['innovationHubs'][number];
+type RawHub = HubsResult['platform']['library']['innovationHubs'][number];
 
 export interface VngHubSpace {
   nameId: string;
@@ -45,8 +45,8 @@ export function mapHub(hub: RawHub): VngHub {
   };
 }
 
-/** Pure mapping of the raw InnovationHubs query result to the VNG hub shape. */
-export function mapInnovationHubs(query: InnovationHubsQuery): VngHub[] {
+/** Pure mapping of the raw hubs query result to the VNG hub shape. */
+export function mapInnovationHubs(query: HubsResult): VngHub[] {
   return query.platform.library.innovationHubs.map(mapHub);
 }
 
@@ -59,7 +59,7 @@ export function mapInnovationHubs(query: InnovationHubsQuery): VngHub[] {
 export async function fetchInnovationHubs(auth: AuthContext): Promise<VngHub[]> {
   const sdk = await createAlkemioSdk(auth);
   try {
-    const res = await sdk.InnovationHubs();
+    const res = await sdk.hubs();
     return mapInnovationHubs(res.data);
   } catch (err) {
     // One space the caller may not READ_ABOUT (e.g. an ARCHIVED space listed in ANY
@@ -67,7 +67,7 @@ export async function fetchInnovationHubs(auth: AuthContext): Promise<VngHub[]> 
     // `errors`, which graphql-request turns into a throw even though every other hub
     // came back intact. Keep the partial list — a hub with a nulled filter maps to
     // zero spaces — rather than failing the whole hub UI for non-admin users.
-    const partial = partialData<InnovationHubsQuery>(err);
+    const partial = partialData<HubsResult>(err);
     if (!partial?.platform?.library?.innovationHubs) throw err;
     logPartialErrors(err, 'Innovation hub list');
     return mapInnovationHubs(partial);
@@ -112,19 +112,19 @@ export async function resolveHubByNameId(
 ): Promise<VngHub | null> {
   const sdk = await createAlkemioSdk(auth);
   try {
-    const idRes = await sdk.InnovationHubByNameId({ nameId });
+    const idRes = await sdk.hubIdByHandle({ nameId });
     const id = idRes.data.lookupByName.innovationHub;
     if (!id) {
       getLogger().warn(`Hub '${nameId}': nameID did not resolve to an ID`, { context: 'Hubs' });
       return null;
     }
-    let hub: InnovationHubByIdQuery['lookup']['innovationHub'];
+    let hub: HubByIdResult['lookup']['innovationHub'];
     try {
-      hub = (await sdk.InnovationHubById({ id })).data.lookup.innovationHub;
+      hub = (await sdk.hubById({ id })).data.lookup.innovationHub;
     } catch (err) {
       // Same partial-result tolerance as the list: keep the hub even if one of its
       // listed spaces refused READ_ABOUT (the filter then maps to zero spaces).
-      const partial = partialData<InnovationHubByIdQuery>(err);
+      const partial = partialData<HubByIdResult>(err);
       if (!partial?.lookup?.innovationHub) throw err;
       logPartialErrors(err, `Hub '${nameId}'`);
       hub = partial.lookup.innovationHub;

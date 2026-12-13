@@ -3,6 +3,7 @@ import * as oidc from 'openid-client';
 import { loadConfig } from '../../config.js';
 import { getLogger } from '../../logging/logger.js';
 import { getOidcConfiguration } from './client.js';
+import { signInStatus } from './readiness.js';
 import { insertAuthTx } from '../../cache/session-store.js';
 import { generateOpaqueId, PREAUTH_COOKIE, preauthCookieOptions } from '../session.js';
 
@@ -128,6 +129,12 @@ export function resolveBrowserKey(cookieValue: unknown): string {
 export async function loginHandler(req: Request, res: Response): Promise<void> {
   try {
     const config = loadConfig();
+    // The issuer would answer with its bare error page: return to the front page, which
+    // shows the "temporarily unavailable" notice instead (see readiness.ts).
+    if (!(await signInStatus()).available) {
+      res.redirect(302, '/');
+      return;
+    }
     const oidcConfig = await getOidcConfiguration();
     const browserKey = resolveBrowserKey(req.cookies?.[PREAUTH_COOKIE]);
 

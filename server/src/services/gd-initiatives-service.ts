@@ -7,7 +7,7 @@
  * subspace when it has one. The gemeentedelers space nameID comes from config (FR-045).
  */
 import { createAlkemioSdk } from '../graphql/client.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 import type { AuthContext } from '../auth/middleware.js';
 import type { GdInitiativeInput } from '../types/api.js';
 import type { GraphNode } from '../types/graph.js';
@@ -52,7 +52,7 @@ export async function fetchGemeentedelersSources(
 ): Promise<GdSourceMerge> {
   const config = loadConfig();
   const client = sdk ?? (await createAlkemioSdk(auth));
-  const res = await client.GemeentedelersInitiatives({
+  const res = await client.spacePostsAndSubspaces({
     nameId: config.vng.gemeentedelersSpaceNameId,
   });
   const space = res.data.lookupByName.space;
@@ -129,7 +129,7 @@ export async function fetchGemeentedelersSources(
 /**
  * Resolve a gemeente org `nameID` (e.g. "gemeente-groningen") to a fully built
  * ORGANIZATION GraphNode (with `isGemeente=true`), looking up its UUID via
- * `OrganizationByNameId` then fetching its profile via `organizationByID`
+ * `organizationIdByHandle` then fetching its profile via `organizationById`
  * (FR-043). Returns null (and logs) if the org can't be resolved — non-fatal.
  */
 export async function resolveGemeenteOrgNode(
@@ -137,11 +137,11 @@ export async function resolveGemeenteOrgNode(
   gemeenteNameId: string,
 ): Promise<GraphNode | null> {
   try {
-    const idRes = await sdk.OrganizationByNameId({ nameId: gemeenteNameId });
+    const idRes = await sdk.organizationIdByHandle({ nameId: gemeenteNameId });
     const orgId = idRes.data.lookupByName.organization;
     if (!orgId) return null;
 
-    const profileRes = await sdk.organizationByID({ id: orgId });
+    const profileRes = await sdk.organizationById({ id: orgId });
     const org = profileRes.data.lookup.organization;
     if (!org) return null;
 

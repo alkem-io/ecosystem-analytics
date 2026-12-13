@@ -30,7 +30,7 @@ export async function meHandler(req: Request, res: Response): Promise<void> {
 
   try {
     const sdk = await createAlkemioSdk(req.auth);
-    const { data } = await sdk.me();
+    const { data } = await sdk.viewer();
     const profile = data.me.user?.profile;
     if (profile?.displayName) {
       displayName = profile.displayName;

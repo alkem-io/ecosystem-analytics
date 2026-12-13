@@ -1,13 +1,13 @@
 import type { AuthContext } from '../auth/middleware.js';
 import { createAlkemioSdk, isAlkemioAuthError } from '../graphql/client.js';
-import type { Sdk, SpaceLeadsQuery } from '../graphql/generated/graphql.js';
+import type { Sdk, SpaceLeadsResult } from '../graphql/sdk.js';
 import type { CommunityLead, CommunityLeadsResponse } from '../types/api.js';
 import { getLogger } from '../logging/logger.js';
 
 const logger = getLogger();
 
-type LeadsSdk = Pick<Sdk, 'SpaceLeads'>;
-type Space = NonNullable<SpaceLeadsQuery['lookupByName']['space']>;
+type LeadsSdk = Pick<Sdk, 'spaceLeads'>;
+type Space = NonNullable<SpaceLeadsResult['lookupByName']['space']>;
 type Contributor = Space['about']['membership']['leadUsers'][number];
 
 const NONE: CommunityLeadsResponse = { space: null, leads: [] };
@@ -55,8 +55,8 @@ export async function getCommunityLeads(
   if (!nameId) return NONE;
   try {
     const sdk = await sdkFor(auth);
-    const { data } = await sdk.SpaceLeads({ nameId });
-    return leadsFromSpace(nameId, data.lookupByName.space);
+    const { data } = await sdk.spaceLeads({ nameId });
+    return leadsFromSpace(nameId, data.lookupByName.space ?? undefined);
   } catch (err) {
     if (isAlkemioAuthError(err)) throw err;
     logger.warn(`Community Space '${nameId}' could not be read: ${(err as Error).message}`, {

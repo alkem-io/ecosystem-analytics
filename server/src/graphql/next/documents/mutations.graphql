@@ -1,0 +1,47 @@
+mutation NextCreateSpace($input: CreateSpaceInput!) {
+  createSpace(input: $input) {
+    node {
+      id
+      entityType
+      ... on Space {
+        handle
+        url
+        status
+        about {
+          displayName
+        }
+      }
+    }
+  }
+}
+
+mutation NextAddClassification($space: UUID!, $template: UUID!, $label: String) {
+  addClassification(space: $space, template: $template, label: $label) {
+    node {
+      id
+      entityType
+      ... on Classification {
+        label
+      }
+    }
+  }
+}
+
+mutation NextSetSpaceStatus($id: UUID!, $event: String!) {
+  setSpaceStatus(id: $id, event: $event) {
+    id
+    status
+  }
+}
+
+mutation NextUpdateClassification($id: UUID!, $selected: [UUID!]) {
+  updateClassification(id: $id, selected: $selected) {
+    id
+    classifications {
+      id
+      selected {
+        id
+      }
+    }
+  }
+}

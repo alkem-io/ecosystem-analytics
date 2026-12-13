@@ -2,7 +2,7 @@
  * About-only degradation in `acquireSpaces`.
  *
  * A private Space the caller is not a member of grants READ_ABOUT but not READ.
- * `spaceByName` selects `community` and `account`, both READ-guarded and non-nullable,
+ * `spaceByHandle` selects `community` and `account`, both READ-guarded and non-nullable,
  * so Alkemio nulls the whole `space` and graphql-request throws a ClientError carrying
  * that null. Before this fallback the Space was silently dropped — which is how the
  * VNG funnel lost every INACTIVE (private) initiative for non-admin users.
@@ -10,11 +10,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const sdk = {
-  spaceByName: vi.fn(),
-  SpaceAboutOnlyByName: vi.fn(),
-  usersByIDs: vi.fn().mockResolvedValue({ data: { users: [] } }),
-  organizationByID: vi.fn(),
-  ActivityFeedGrouped: vi.fn().mockResolvedValue({ data: { activityFeedGrouped: [] } }),
+  spaceByHandle: vi.fn(),
+  spaceFaceByHandle: vi.fn(),
+  usersByIds: vi.fn().mockResolvedValue({ data: { users: [] } }),
+  organizationById: vi.fn(),
+  spaceActivity: vi.fn().mockResolvedValue({ data: { activityFeedGrouped: [] } }),
 };
 vi.mock('../graphql/client.js', () => ({
   createAlkemioSdk: vi.fn().mockResolvedValue(sdk),
@@ -64,13 +64,13 @@ function forbiddenOnSpace(): Error {
 
 describe('acquireSpaces — read-about-only spaces', () => {
   beforeEach(() => {
-    sdk.spaceByName.mockReset();
-    sdk.SpaceAboutOnlyByName.mockReset();
+    sdk.spaceByHandle.mockReset();
+    sdk.spaceFaceByHandle.mockReset();
   });
 
   it('falls back to the about-only fetch and keeps the space, restricted', async () => {
-    sdk.spaceByName.mockRejectedValue(forbiddenOnSpace());
-    sdk.SpaceAboutOnlyByName.mockResolvedValue({
+    sdk.spaceByHandle.mockRejectedValue(forbiddenOnSpace());
+    sdk.spaceFaceByHandle.mockResolvedValue({
       data: {
         lookupByName: {
           space: {
@@ -86,7 +86,7 @@ describe('acquireSpaces — read-about-only spaces', () => {
 
     const acquired = await acquireSpaces(auth, ['gbi']);
 
-    expect(sdk.SpaceAboutOnlyByName).toHaveBeenCalledWith({ nameId: 'gbi' });
+    expect(sdk.spaceFaceByHandle).toHaveBeenCalledWith({ nameId: 'gbi' });
     expect(acquired.spacesL0).toHaveLength(1);
     const { space } = acquired.spacesL0[0];
     expect(space.id).toBe('s-gbi');
@@ -97,7 +97,7 @@ describe('acquireSpaces — read-about-only spaces', () => {
   });
 
   it('does not attempt the fallback for a space that simply does not exist', async () => {
-    sdk.spaceByName.mockRejectedValue(
+    sdk.spaceByHandle.mockRejectedValue(
       Object.assign(new Error('GraphQL Error (Code: 200)'), {
         response: {
           status: 200,
@@ -115,14 +115,14 @@ describe('acquireSpaces — read-about-only spaces', () => {
 
     const acquired = await acquireSpaces(auth, ['nope']);
 
-    expect(sdk.SpaceAboutOnlyByName).not.toHaveBeenCalled();
+    expect(sdk.spaceFaceByHandle).not.toHaveBeenCalled();
     expect(acquired.spacesL0).toEqual([]);
     expect(acquired.errors[0]).toMatch(/nope/);
   });
 
   it('reports the space as restricted when even the About is refused', async () => {
-    sdk.spaceByName.mockRejectedValue(forbiddenOnSpace());
-    sdk.SpaceAboutOnlyByName.mockRejectedValue(
+    sdk.spaceByHandle.mockRejectedValue(forbiddenOnSpace());
+    sdk.spaceFaceByHandle.mockRejectedValue(
       Object.assign(new Error('GraphQL Error (Code: 200)'), {
         response: {
           status: 200,
@@ -167,23 +167,23 @@ describe('acquireSpaces — the core load is relational only (feature 025)', () 
   };
 
   beforeEach(() => {
-    sdk.spaceByName.mockReset().mockResolvedValue({ data: { lookupByName: { space: readableSpace } } });
-    sdk.organizationByID.mockReset();
-    sdk.ActivityFeedGrouped.mockClear();
+    sdk.spaceByHandle.mockReset().mockResolvedValue({ data: { lookupByName: { space: readableSpace } } });
+    sdk.organizationById.mockReset();
+    sdk.spaceActivity.mockClear();
   });
 
   it('takes organisations off the roles fragment — zero per-organisation lookups', async () => {
     const acquired = await acquireSpaces(auth, ['a']);
-    expect(sdk.organizationByID).not.toHaveBeenCalled();
+    expect(sdk.organizationById).not.toHaveBeenCalled();
     expect([...acquired.organizations.keys()].sort()).toEqual(['o1', 'o2']);
     expect(acquired.organizations.get('o1')?.profile?.displayName).toBe('o1');
   });
 
   it('fetches no activity unless asked, and both sweeps when it is', async () => {
     await acquireSpaces(auth, ['a']);
-    expect(sdk.ActivityFeedGrouped).not.toHaveBeenCalled();
+    expect(sdk.spaceActivity).not.toHaveBeenCalled();
     const withActivity = await acquireSpaces(auth, ['a'], undefined, undefined, { includeActivity: true });
-    expect(sdk.ActivityFeedGrouped).toHaveBeenCalledTimes(2);
+    expect(sdk.spaceActivity).toHaveBeenCalledTimes(2);
     expect(withActivity.activityEntries).toEqual([]);
   });
 });

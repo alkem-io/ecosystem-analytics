@@ -1,9 +1,10 @@
 import { GraphQLClient } from 'graphql-request';
 import { loadConfig } from '../config.js';
-import { getSdk, type Sdk } from './generated/graphql.js';
+import type { Sdk } from './sdk.js';
 import type { AuthContext } from '../auth/middleware.js';
 import { decrypt } from '../auth/oidc/crypto.js';
 import { ensureFreshAccessToken } from '../auth/oidc/refresh.js';
+import { createLegacySdkOverNext } from './next/adapter.js';
 
 /**
  * Create a typed Alkemio SDK authorized with the session's Hydra access token.
@@ -45,7 +46,15 @@ export async function createAlkemioSdk(
       return new Response(buf, { status: res.status, statusText: res.statusText, headers: res.headers });
     },
   });
-  return getSdk(client);
+  return sdkFor(client);
+}
+
+/**
+ * The SDK the server is written against, answered from the Go server's API
+ * (`./next/adapter.ts`). One adapter per client: it remembers what a load already read.
+ */
+function sdkFor(client: GraphQLClient): Sdk {
+  return createLegacySdkOverNext(client, { serverUrl: loadConfig().alkemioServerUrl });
 }
 
 /**
@@ -58,7 +67,7 @@ export function createAnonymousAlkemioSdk(opts: { timeoutMs?: number } = {}): Sd
     fetch: (input: RequestInfo | URL, init?: RequestInit) =>
       fetch(input, withTimeout(init, opts.timeoutMs)),
   });
-  return getSdk(client);
+  return sdkFor(client);
 }
 
 /** Add an abort-after-`ms` signal to a fetch init (no-op without `ms`). */

@@ -10,7 +10,7 @@ import {
   getSession,
   addMessage,
 } from './session-service.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 import type {
   StreamEvent,
   QueryMessage,

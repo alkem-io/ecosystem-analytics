@@ -1,11 +1,11 @@
 import { createAnonymousAlkemioSdk } from '../graphql/client.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 import { getLogger } from '../logging/logger.js';
 import { gateUrlPath, type GateRef } from './policy.js';
 import type { GateExistence } from './determine.js';
 
 /** The slice of the typed SDK the anonymous probe uses. */
-export type ProbeSdk = Pick<Sdk, 'accessGateProbeL0' | 'accessGateProbeL1' | 'accessGateProbeL2'>;
+export type ProbeSdk = Pick<Sdk, 'spaceMembership'>;
 
 /**
  * What the BFF knows about a gate Space independently of any viewer (research R6):
@@ -96,19 +96,10 @@ export async function probeGate(
 }
 
 async function queryProbe(sdk: ProbeSdk, gate: GateRef): Promise<ProbeNode | null | undefined> {
-  const [space, sub, subsub] = gate.path;
-  switch (gate.path.length) {
-    case 1:
-      return (await sdk.accessGateProbeL0({ space })).data.lookupByName.space;
-    case 2:
-      return (await sdk.accessGateProbeL1({ space, sub })).data.lookupByName.space
-        ?.subspaceByNameID;
-    case 3:
-      return (await sdk.accessGateProbeL2({ space, sub, subsub })).data.lookupByName.space
-        ?.subspaceByNameID?.subspaceByNameID;
-    default:
-      throw new Error(`gate depth ${gate.path.length} is not supported`);
+  if (gate.path.length < 1 || gate.path.length > 3) {
+    throw new Error(`gate depth ${gate.path.length} is not supported`);
   }
+  return (await sdk.spaceMembership({ path: gate.path })).data.space;
 }
 
 function errorCode(err: unknown): string {

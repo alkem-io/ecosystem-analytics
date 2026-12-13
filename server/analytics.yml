@@ -77,6 +77,12 @@ query:
 features:
   ai_query_enabled: ${FEATURE_AI_QUERY_ENABLED}:false
 
+# Maintenance mode: every application shows a "temporarily unavailable" page instead of
+# its sign-in screen, sign-in is not started, and the API answers 503. For planned work
+# and for the time Alkemio itself cannot sign anyone in to EA.
+maintenance:
+  enabled: ${MAINTENANCE_MODE}:false
+
 # VNG Kenniscentrum Innovatie frontend (feature 016-vng-frontend).
 vng:
   # Innovation hub preselected on first load, resolved by nameID (independent of
@@ -170,12 +176,12 @@ govtech:
 # · or a full Alkemio Space URL (`https://alkem.io/<space>/challenges/<sub>`).
 #
 # The defaults are the PRODUCTION policy: only the VNG dashboard (the monitor) is
-# gated — by the Programmagroei Space (Kenniscentrum Innovatie) and the Innovatiemonitor
+# gated — by the Kenniscentrum Innovatie Space (`kenniscentruminnovatie`, formerly `programmagroei`) and the Innovatiemonitor
 # Space (the one the monitor's prototype notice links to); GovTech and the Explorer stay open.
 # Roles, not privileges: a public gate Space is fine — reading it grants no role.
 access:
   explorer: ${EXPLORER_ACCESS_GATE}:none
-  vng: ${VNG_ACCESS_GATE}:programmagroei,innovatiemonitor
+  vng: ${VNG_ACCESS_GATE}:kenniscentruminnovatie,innovatiemonitor
   govtech: ${GOVTECH_ACCESS_GATE}:none
   # Shown on the "no access" page only if the start-up probe cannot reach Alkemio.
   vng_display_name: "${VNG_ACCESS_GATE_NAME}:Kenniscentrum Innovatie"
@@ -183,7 +189,7 @@ access:
   # one admits). `vng_admin` lists the admin Spaces: ADMIN of any one is a Monitor Manager.
   # Empty = nobody can manage. `vng_display_names` names the 2nd, 3rd… viewer Space by
   # position (comma-separated); the first one is `vng_display_name`.
-  vng_admin: ${VNG_ADMIN_GATE}:programmagroei,innovatiemonitor
+  vng_admin: ${VNG_ADMIN_GATE}:kenniscentruminnovatie,innovatiemonitor
   vng_display_names: "${VNG_ACCESS_GATE_NAMES}:Innovatiemonitor"
   govtech_display_name: "${GOVTECH_ACCESS_GATE_NAME}:"
   explorer_display_name: "${EXPLORER_ACCESS_GATE_NAME}:"

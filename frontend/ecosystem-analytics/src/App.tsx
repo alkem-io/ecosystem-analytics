@@ -3,6 +3,7 @@ import { useState, useEffect, useCallback } from 'react';
 import {
   BrokenVisualsPanel,
   useAccessControl,
+  useServiceStatus,
   NoAccessScreen,
   AccessCheckFailedScreen,
   ACCESS_STRINGS_EN,
@@ -22,6 +23,7 @@ export default function App() {
   // Feature 026: the Explorer is ungated in production, but gateable by configuration
   // alone (FR-001) — so it honours the access report like every other application.
   const access = useAccessControl(me);
+  const service = useServiceStatus();
 
   // The session is server-side; ask the BFF who we are. A `401` (handled as
   // null) means unauthenticated — the guard routes to the login screen.
@@ -39,9 +41,12 @@ export default function App() {
     void logout();
   }, []);
 
-  if (auth === 'checking') {
+  if (auth === 'checking' || service.loading) {
     return null; // brief: identity probe in flight
   }
+
+  // Maintenance mode wins over a still-valid session: the API answers 503 throughout.
+  if (service.maintenance) return <LoginPage />;
 
   const authed = auth === 'authed';
 

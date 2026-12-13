@@ -1,6 +1,6 @@
 import type { AuthContext } from '../auth/middleware.js';
 import { createAlkemioSdk, isAlkemioAuthError } from '../graphql/client.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 
 /**
  * One Space as the admin area reads it, ALWAYS with the manager's own token (feature 027,
@@ -9,10 +9,10 @@ import type { Sdk } from '../graphql/generated/graphql.js';
 
 export type AdminSdk = Pick<
   Sdk,
-  | 'AdminSpaceClassifications'
-  | 'AdminSpaceClassificationsById'
-  | 'AdminSpaceSearch'
-  | 'UpdateClassificationSelection'
+  | 'adminSpaceByHandle'
+  | 'adminSpaceById'
+  | 'searchSpaces'
+  | 'updateClassification'
 >;
 
 /** Build the manager's SDK. A seam for tests (`vi.mock('../graphql/client.js')`). */
@@ -118,13 +118,13 @@ async function classify(
   }
 }
 
-type ByName = Awaited<ReturnType<AdminSdk['AdminSpaceClassifications']>>['data'];
-type ById = Awaited<ReturnType<AdminSdk['AdminSpaceClassificationsById']>>['data'];
+type ByName = Awaited<ReturnType<AdminSdk['adminSpaceByHandle']>>['data'];
+type ById = Awaited<ReturnType<AdminSdk['adminSpaceById']>>['data'];
 
 /** A top-level Space by nameID. */
 export function lookupSpaceByName(sdk: AdminSdk, nameId: string): Promise<SpaceLookup> {
   return classify(
-    async () => (await sdk.AdminSpaceClassifications({ nameId })).data.lookupByName.space as RawSpace,
+    async () => (await sdk.adminSpaceByHandle({ nameId })).data.lookupByName.space as RawSpace,
     (err) => partial<ByName>(err)?.lookupByName?.space as RawSpace | undefined,
   );
 }
@@ -132,7 +132,7 @@ export function lookupSpaceByName(sdk: AdminSdk, nameId: string): Promise<SpaceL
 /** Any Space by UUID (finds renamed Spaces and GD subspaces). */
 export function lookupSpaceById(sdk: AdminSdk, id: string): Promise<SpaceLookup> {
   return classify(
-    async () => (await sdk.AdminSpaceClassificationsById({ id })).data.lookup.space as RawSpace,
+    async () => (await sdk.adminSpaceById({ id })).data.lookup.space as RawSpace,
     (err) => partial<ById>(err)?.lookup?.space as RawSpace | undefined,
   );
 }

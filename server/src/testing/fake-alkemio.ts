@@ -64,13 +64,13 @@ export class FakeAlkemio {
 
   sdk(): AdminSdk {
     return {
-      AdminSpaceClassifications: async ({ nameId }: { nameId: string }) => ({
+      adminSpaceByHandle: async ({ nameId }: { nameId: string }) => ({
         data: { lookupByName: { space: this.find((s) => s.nameID === nameId) } },
       }),
-      AdminSpaceClassificationsById: async ({ id }: { id: string }) => ({
+      adminSpaceById: async ({ id }: { id: string }) => ({
         data: { lookup: { space: this.find((s) => s.id === id) } },
       }),
-      AdminSpaceSearch: async ({ terms }: { terms: string[] }) => ({
+      searchSpaces: async ({ terms }: { terms: string[] }) => ({
         data: {
           search: {
             spaceResults: {
@@ -82,7 +82,7 @@ export class FakeAlkemio {
           },
         },
       }),
-      UpdateClassificationSelection: async (vars: { entryId: string; selectedValueIDs: string[] }) => {
+      updateClassification: async (vars: { entryId: string; selectedValueIDs: string[] }) => {
         this.beforeMutation?.();
         if (this.mutationError) throw this.mutationError;
         for (const s of this.spaces.values()) {
