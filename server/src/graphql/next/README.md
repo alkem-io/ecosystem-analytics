@@ -47,6 +47,7 @@ that no longer validates fails codegen.
 | `profile.avatar.uri` | facet `profile/avatar` = `{ file_id }` | `<server>/api/files/<file_id>` — as client-web does |
 | tagsets | `tags` / `skills` / `keywords` | rebuilt as `default` / `skills` / `keywords` tagsets |
 | classification `cardinality`, `displayLabel` | `settings.selection`, `label` | mapped; values sorted by `sortOrder` |
+| `space.subspaces` | `spaces(filter: { parent })` — the `subspaces` field on Space is always an empty list (verified on acc and dev, 2026-12-13) | one paged read per Space |
 | `activityFeedGrouped(spaceIds, limit)` | `spaceActivity(space)` per Space, 100 per page | paged per Space; kinds mapped to the legacy type names |
 | `platform.library.innovationHubs` | `library(filter: INNOVATION_HUB)` | nameID = the handle in `/hub/<handle>` |
 | account by id, `license.entitlements`, `CREATE_SPACE` | `Space.host.account { entitlements, canCreate }` | the account is remembered from the host read; `canCreate(space)` answers both checks |

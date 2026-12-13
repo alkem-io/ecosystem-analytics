@@ -41,7 +41,6 @@ const space = (over: Record<string, unknown> = {}) => ({
     },
   ],
   host: { id: 'org1' },
-  subspaces: [],
   ...over,
 });
 
@@ -53,6 +52,7 @@ function sdkWith(over: Partial<Record<keyof NextSdk, unknown>>) {
     NextMembers: vi.fn(() =>
       res({ members: page([{ roles: ['member', 'admin'], actor: user }, { roles: ['lead'], actor: org }]) }),
     ),
+    NextSubspaces: vi.fn(() => res({ spaces: page([]) })),
     ...over,
   } as unknown as NextSdk;
   return { next, sdk: adapt(next, { serverUrl: 'https://alkem.io/' }) as any };
@@ -81,6 +81,22 @@ describe('the services SDK over the Go server API', () => {
     expect(s.community.roleSet.adminUsers).toEqual([{ id: 'u1' }]);
     expect(s.community.roleSet.leadOrganizations[0]).toMatchObject({ id: 'o1', nameID: 'gem' });
     expect(s.account.host.id).toBe('org1');
+  });
+
+  it('reads subspaces through the parent filter, page by page', async () => {
+    // `Space.subspaces` is always empty on the Go server; `spaces(filter: { parent })` is not.
+    const child = (id: string) => space({ id, handle: id, url: `/atlas/challenges/${id}`, depth: 1 });
+    const NextSubspaces = vi.fn((v: { parent: string; after?: string | null }) =>
+      res({
+        spaces: v.after
+          ? { pageInfo: { hasNextPage: false, endCursor: null }, edges: [{ node: child('c2') }] }
+          : { pageInfo: { hasNextPage: true, endCursor: 'x' }, edges: [{ node: child('c1') }] },
+      }),
+    );
+    const { sdk } = sdkWith({ NextSpaceByUrl: vi.fn(() => res({ resolve: { state: 'OK', node: space() } })), NextSubspaces });
+    const s = (await sdk.spaceByHandle({ nameId: 'atlas' })).data.lookupByName.space;
+    expect(s.subspaces.map((c: { nameID: string }) => c.nameID)).toEqual(['c1', 'c2']);
+    expect(NextSubspaces.mock.calls[0][0]).toMatchObject({ parent: 's1' });
   });
 
   it('answers usersByIds from the role holders already read', async () => {

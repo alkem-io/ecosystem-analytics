@@ -32,7 +32,7 @@ type Json = Record<string, unknown>;
  * The largest `first` each list accepts — a larger one is refused as VALIDATION, not
  * clamped. Measured against the dev deployment (2026-12-11).
  */
-const PAGE = { members: 500, spaces: 500, library: 500, subspaces: 200, actors: 100, activity: 100, posts: 100 } as const;
+const PAGE = { members: 500, spaces: 500, library: 500, actors: 100, activity: 100, posts: 100 } as const;
 
 type Result<T> = { data: T; headers: Headers; status: number };
 
@@ -231,23 +231,24 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
     return r.node;
   }
 
-  /** A Space's direct subspaces; the inline list is capped, so a full one is paged. */
-  async function subspacesOf(s: Next.NextSpaceTreeFragment): Promise<Next.NextSpaceCoreFragment[]> {
-    const inline = s.subspaces ?? [];
-    if (inline.length < PAGE.subspaces) return inline;
+  /**
+   * A Space's direct subspaces, read through `spaces(filter: { parent })`. The `subspaces`
+   * FIELD on Space is always an empty list on the Go server (verified 2026-12-13).
+   */
+  async function subspacesOf(parentId: string): Promise<Next.NextSpaceCoreFragment[]> {
     const all: Next.NextSpaceCoreFragment[] = [];
     let after: string | null | undefined;
     for (let page = 0; page < 20; page++) {
-      const { data } = await next.NextSubspaces({ parent: s.id, first: PAGE.spaces, after });
+      const { data } = await next.NextSubspaces({ parent: parentId, first: PAGE.spaces, after });
       all.push(...data.spaces.edges.map((e) => e.node));
       if (!data.spaces.pageInfo.hasNextPage) break;
       after = data.spaces.pageInfo.endCursor;
     }
-    return all.length >= inline.length ? all : inline;
+    return all;
   }
 
   async function fullSpace(s: Next.NextSpaceTreeFragment) {
-    const [members, subspaces] = await Promise.all([community(s.id), subspacesOf(s)]);
+    const [members, subspaces] = await Promise.all([community(s.id), subspacesOf(s.id)]);
     return {
       ...legacySpaceCore(s),
       community: members,
@@ -679,9 +680,10 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
       const empty = { lookupByName: { space: null } };
       const { data } = await next.NextGdSpace({ url: spaceUrl(nameId) });
       const node = spaceOf(data.resolve, `Space ${nameId}`, empty) as
-        | (Json & { id: string; handle: string; can: { read: boolean }; subspaces?: Array<{ id: string; handle: string; url?: string | null; tags: string[]; about: { displayName?: string | null; description?: string | null }; classifications?: Next.NextClassificationFragment[] | null }> | null })
+        | (Json & { id: string; handle: string; can: { read: boolean } })
         | null;
       if (!node) return ok(empty);
+      const subspaces = await subspacesOf(node.id);
       // LEGACY-GD-POSTS: the legacy callouts are the Space's own posts here. A viewer who
       // sees only the Space's face cannot list them; the subspaces are still served.
       const callouts: Array<{
@@ -716,7 +718,7 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
             id: node.id,
             nameID: node.handle,
             collaboration: { calloutsSet: { callouts } },
-            subspaces: (node.subspaces ?? []).map((s) => ({
+            subspaces: subspaces.map((s) => ({
               id: s.id,
               nameID: s.handle,
               about: {

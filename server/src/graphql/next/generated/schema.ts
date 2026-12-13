@@ -2974,14 +2974,14 @@ export type WithheldRoleReason =
 
 export type NextClassificationFragment = { id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> };
 
-export type NextSpaceCoreFragment = { id: string, handle: string, url?: string | null, depth: number, status: SpaceStatus, createdAt: string, isContentPublic: boolean, tags: Array<string>, about: { displayName?: string | null, tagline?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null };
+export type NextSpaceCoreFragment = { id: string, handle: string, url?: string | null, depth: number, status: SpaceStatus, createdAt: string, isContentPublic: boolean, tags: Array<string>, about: { displayName?: string | null, tagline?: string | null, description?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null };
 
 export type NextSpaceTreeFragment = { id: string, handle: string, url?: string | null, depth: number, status: SpaceStatus, createdAt: string, isContentPublic: boolean, tags: Array<string>, host?:
     | { id: string }
     | { id: string }
     | { id: string }
     | { id: string }
-   | null, subspaces?: Array<{ id: string, handle: string, url?: string | null, depth: number, status: SpaceStatus, createdAt: string, isContentPublic: boolean, tags: Array<string>, about: { displayName?: string | null, tagline?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null }> | null, about: { displayName?: string | null, tagline?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null };
+   | null, about: { displayName?: string | null, tagline?: string | null, description?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null };
 
 type NextActorCore_Agent_Fragment = { id: string, actorType: string, url?: string | null, about: { displayName?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> } };
 
@@ -3133,7 +3133,7 @@ export type NextSpaceByUrlQuery = { resolve: { state: ResolveState, node?:
           | { id: string }
           | { id: string }
           | { id: string }
-         | null, subspaces?: Array<{ id: string, handle: string, url?: string | null, depth: number, status: SpaceStatus, createdAt: string, isContentPublic: boolean, tags: Array<string>, about: { displayName?: string | null, tagline?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null }> | null, about: { displayName?: string | null, tagline?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null }
+         | null, about: { displayName?: string | null, tagline?: string | null, description?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null }
       | { id: string, entityType: string }
       | { id: string, entityType: string }
      | null } };
@@ -3162,7 +3162,7 @@ export type NextSpaceByIdQuery = { node?:
         | { id: string }
         | { id: string }
         | { id: string }
-       | null, subspaces?: Array<{ id: string, handle: string, url?: string | null, depth: number, status: SpaceStatus, createdAt: string, isContentPublic: boolean, tags: Array<string>, about: { displayName?: string | null, tagline?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null }> | null, about: { displayName?: string | null, tagline?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null }
+       | null, about: { displayName?: string | null, tagline?: string | null, description?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null }
     | { id: string, entityType: string }
     | { id: string, entityType: string }
    | null };
@@ -3236,7 +3236,7 @@ export type NextMySpacesQuery = { spaces: { pageInfo: { hasNextPage: boolean, en
           | { id: string }
           | { id: string }
           | { id: string }
-         | null, subspaces?: Array<{ id: string, handle: string, url?: string | null, depth: number, status: SpaceStatus, createdAt: string, isContentPublic: boolean, tags: Array<string>, about: { displayName?: string | null, tagline?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null }> | null, about: { displayName?: string | null, tagline?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null } }> } };
+         | null, about: { displayName?: string | null, tagline?: string | null, description?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null } }> } };
 
 export type NextMembersQueryVariables = Exact<{
   resource: Scalars['UUID']['input'];
@@ -3455,7 +3455,7 @@ export type NextGdSpaceQuery = { resolve: { state: ResolveState, node?:
       | { id: string, entityType: string }
       | { id: string, entityType: string }
       | { id: string, entityType: string }
-      | { handle: string, id: string, entityType: string, can: { read: boolean }, subspaces?: Array<{ id: string, handle: string, url?: string | null, tags: Array<string>, about: { displayName?: string | null, description?: string | null }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null }> | null }
+      | { handle: string, id: string, entityType: string, can: { read: boolean } }
       | { id: string, entityType: string }
       | { id: string, entityType: string }
      | null } };
@@ -3560,4 +3560,4 @@ export type NextSubspacesQueryVariables = Exact<{
 }>;
 
 
-export type NextSubspacesQuery = { spaces: { pageInfo: { hasNextPage: boolean, endCursor?: string | null }, edges: Array<{ node: { id: string, handle: string, url?: string | null, depth: number, status: SpaceStatus, createdAt: string, isContentPublic: boolean, tags: Array<string>, about: { displayName?: string | null, tagline?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null } }> } };
+export type NextSubspacesQuery = { spaces: { pageInfo: { hasNextPage: boolean, endCursor?: string | null }, edges: Array<{ node: { id: string, handle: string, url?: string | null, depth: number, status: SpaceStatus, createdAt: string, isContentPublic: boolean, tags: Array<string>, about: { displayName?: string | null, tagline?: string | null, description?: string | null, location?: unknown | null, visuals: Array<{ name: string, value?: unknown | null }> }, can: { privileges: Array<string>, read: boolean, update: boolean }, classifications?: Array<{ id: string, label: string, settings?: unknown | null, values: Array<{ id: string, value: string, sortOrder: number }>, selected: Array<{ id: string, value: string }> }> | null } }> } };

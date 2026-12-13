@@ -321,19 +321,6 @@ query NextGdSpace($url: String!) {
         can {
           read
         }
-        subspaces(first: 200) {
-          id
-          handle
-          url
-          tags
-          about {
-            displayName
-            description
-          }
-          classifications {
-            ...NextClassification
-          }
-        }
       }
     }
   }
@@ -422,7 +409,8 @@ query NextClassificationTemplates($scope: UUID!) {
   }
 }
 
-# `Space.subspaces` has no cursor and serves at most 200; a Space with more is paged here.
+# A Space's direct subspaces. `Space.subspaces` is NOT used: the Go server never fills it
+# (always an empty list — verified on acc and dev, 2026-12-13), while this read serves them.
 query NextSubspaces($parent: UUID!, $first: Int!, $after: String) {
   spaces(filter: { parent: $parent }, first: $first, after: $after) {
     pageInfo {

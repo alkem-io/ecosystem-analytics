@@ -36,6 +36,7 @@ fragment NextSpaceCore on Space {
   about {
     displayName
     tagline
+    description
     location
     visuals: facets(namespace: "profile") {
       name
@@ -56,9 +57,6 @@ fragment NextSpaceTree on Space {
   ...NextSpaceCore
   host {
     id
-  }
-  subspaces(first: 200) {
-    ...NextSpaceCore
   }
 }
 
