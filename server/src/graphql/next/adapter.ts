@@ -22,7 +22,9 @@
  *    `usersByIds` is answered from what was already read;
  *  - an account is not addressable by id: it is remembered from the read that found it.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import type { GraphQLClient } from 'graphql-request';
+import { getLogger } from '../../logging/logger.js';
 import { getSdk, type Sdk as NextSdk } from './generated/graphql.js';
 import type * as Next from './generated/schema.js';
 
@@ -46,6 +48,52 @@ export function legacyError(code: 'FORBIDDEN' | 'NOT_FOUND', message: string, da
   return Object.assign(new Error(message), {
     response: { status: 200, data, errors: [{ message, extensions: { code } }] },
   });
+}
+
+type GqlError = { message: string; path?: Array<string | number>; extensions?: Record<string, unknown> };
+
+/**
+ * Partial responses. A query that answers with data AND errors is thrown by
+ * graphql-request, carrying the Go-shaped partial data. The services recover from such
+ * errors by reading `err.response.data` in the CONTRACT's shape, so the raw error is no
+ * use to them. Instead, while an operation runs, a failed query that still returned data
+ * is noted here and its data is used; when the operation has mapped what it got, it
+ * throws once, with the mapped data and the original errors (see `adapt`).
+ */
+interface PartialRun {
+  errors: GqlError[];
+  /** The first raw error: rethrown when the partial data could not be mapped after all. */
+  first?: unknown;
+}
+const partialRun = new AsyncLocalStorage<PartialRun>();
+
+/** Never continue past a failed mutation: its outcome must reach the caller as it is. */
+const isMutation = (operation: string) =>
+  /^Next(Create|Add|Set|Update|Delete|Remove)/.test(operation);
+
+/** How many pages any one list may take before the read is declared incomplete. */
+const MAX_PAGES = 400;
+
+type Connection<T> = { pageInfo: { hasNextPage: boolean; endCursor?: string | null }; edges: T[] };
+
+/**
+ * Read a cursor-paged list to its END. A list that is cut short is never returned as if
+ * it were complete: a cursor that does not advance, or more than {@link MAX_PAGES} pages,
+ * is an error the caller sees.
+ */
+async function pageAll<T>(what: string, read: (after: string | null | undefined) => Promise<Connection<T>>): Promise<T[]> {
+  const all: T[] = [];
+  let after: string | null | undefined;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    const { pageInfo, edges } = await read(after);
+    all.push(...edges);
+    if (!pageInfo.hasNextPage) return all;
+    if (!pageInfo.endCursor || pageInfo.endCursor === after) {
+      throw new Error(`${what}: incomplete — the server reports more pages but gave no new cursor`);
+    }
+    after = pageInfo.endCursor;
+  }
+  throw new Error(`${what}: incomplete — more than ${MAX_PAGES} pages`);
 }
 
 // --- shape helpers --------------------------------------------------------------------
@@ -98,7 +146,27 @@ export function createLegacySdkOverNext(client: GraphQLClient, options: AdapterO
 }
 
 /** As {@link createLegacySdkOverNext}, over an already built next SDK (tests). */
-export function adapt(next: NextSdk, options: AdapterOptions) {
+export function adapt(rawNext: NextSdk, options: AdapterOptions) {
+  // Queries that fail WITH data hand that data on and note their errors (see PartialRun).
+  const next = new Proxy(rawNext, {
+    get(target, prop, receiver) {
+      const fn = Reflect.get(target, prop, receiver) as unknown;
+      if (typeof fn !== 'function' || typeof prop !== 'string' || isMutation(prop)) return fn;
+      return async (...args: unknown[]) => {
+        try {
+          return await (fn as (...a: unknown[]) => Promise<unknown>).apply(target, args);
+        } catch (err) {
+          const run = partialRun.getStore();
+          const response = (err as { response?: { data?: unknown; errors?: GqlError[]; status?: number; headers?: Headers } }).response;
+          if (!run || !response || response.data == null) throw err;
+          run.errors.push(...(response.errors ?? []));
+          run.first ??= err;
+          return { data: response.data, headers: response.headers ?? new Headers(), status: response.status ?? 200 };
+        }
+      };
+    },
+  }) as NextSdk;
+
   const base = options.serverUrl.replace(/\/+$/, '');
   const abs = (path: string | null | undefined): string => (path ? (/^https?:/i.test(path) ? path : `${base}${path}`) : '');
 
@@ -199,25 +267,22 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
       leadUsers: [] as Array<{ id: string }>,
       adminUsers: [] as Array<{ id: string }>,
     };
-    let after: string | null | undefined;
-    for (let page = 0; page < 40; page++) {
-      const { data } = await next.NextMembers({ resource: spaceId, first: PAGE.members, after });
-      for (const { node } of data.members.edges) {
-        const actor = node.actor;
-        const has = (role: string) => node.roles.includes(role);
-        if (actor.actorType === 'user') {
-          users.set(actor.id, legacyUser(actor));
-          if (has('member')) roleSet.memberUsers.push({ id: actor.id });
-          if (has('lead')) roleSet.leadUsers.push({ id: actor.id });
-          if (has('admin')) roleSet.adminUsers.push({ id: actor.id });
-        } else if (actor.actorType === 'organization') {
-          const org = legacyOrganization(actor);
-          if (has('member')) roleSet.memberOrganizations.push(org);
-          if (has('lead')) roleSet.leadOrganizations.push(org);
-        }
+    const holders = await pageAll(`Role holders of Space ${spaceId}`, async (after) =>
+      (await next.NextMembers({ resource: spaceId, first: PAGE.members, after })).data.members,
+    );
+    for (const { node } of holders) {
+      const actor = node.actor;
+      const has = (role: string) => node.roles.includes(role);
+      if (actor.actorType === 'user') {
+        users.set(actor.id, legacyUser(actor));
+        if (has('member')) roleSet.memberUsers.push({ id: actor.id });
+        if (has('lead')) roleSet.leadUsers.push({ id: actor.id });
+        if (has('admin')) roleSet.adminUsers.push({ id: actor.id });
+      } else if (actor.actorType === 'organization') {
+        const org = legacyOrganization(actor);
+        if (has('member')) roleSet.memberOrganizations.push(org);
+        if (has('lead')) roleSet.leadOrganizations.push(org);
       }
-      if (!data.members.pageInfo.hasNextPage) break;
-      after = data.members.pageInfo.endCursor;
     }
     return { id: spaceId, roleSet };
   }
@@ -236,15 +301,10 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
    * FIELD on Space is always an empty list on the Go server (verified 2026-12-13).
    */
   async function subspacesOf(parentId: string): Promise<Next.NextSpaceCoreFragment[]> {
-    const all: Next.NextSpaceCoreFragment[] = [];
-    let after: string | null | undefined;
-    for (let page = 0; page < 20; page++) {
-      const { data } = await next.NextSubspaces({ parent: parentId, first: PAGE.spaces, after });
-      all.push(...data.spaces.edges.map((e) => e.node));
-      if (!data.spaces.pageInfo.hasNextPage) break;
-      after = data.spaces.pageInfo.endCursor;
-    }
-    return all;
+    const edges = await pageAll(`Subspaces of Space ${parentId}`, async (after) =>
+      (await next.NextSubspaces({ parent: parentId, first: PAGE.spaces, after })).data.spaces,
+    );
+    return edges.map((e) => e.node);
   }
 
   async function fullSpace(s: Next.NextSpaceTreeFragment) {
@@ -312,9 +372,12 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
   async function pageSpaceActivity(space: string, types: string[] | undefined, limit: number) {
     const out: ActivityEntry[] = [];
     let after: string | null | undefined;
-    // A page can be empty and still have a successor (entries the viewer may not see
-    // are left out after paging), so the bound is on pages, not on what came back.
-    for (let page = 0; page < Math.ceil(limit / PAGE.activity) && out.length < limit; page++) {
+    // A page can be empty and still have a successor (entries the viewer may not see are
+    // left out after paging), so the bound is on the entries SEEN, not on pages. The
+    // request budget only stops a feed that is almost entirely hidden; it is reported.
+    const budget = Math.ceil(limit / PAGE.activity) * 3 + 10;
+    let more = false;
+    for (let page = 0; page < budget && out.length < limit; page++) {
       const { data } = await next.NextSpaceActivity({ space, types, first: PAGE.activity, after });
       for (const { node } of data.spaceActivity.edges) {
         const type = ACTIVITY_TYPE[node.type] ?? node.type.toUpperCase().replace(/-/g, '_');
@@ -332,8 +395,16 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
             : {}),
         });
       }
-      if (!data.spaceActivity.pageInfo.hasNextPage) break;
-      after = data.spaceActivity.pageInfo.endCursor;
+      const { hasNextPage, endCursor } = data.spaceActivity.pageInfo;
+      more = hasNextPage && !!endCursor && endCursor !== after;
+      if (!more) break;
+      after = endCursor;
+    }
+    if (more && out.length < limit) {
+      getLogger().warn(
+        `Activity of Space ${space}: stopped after ${budget} pages with ${out.length} of at most ${limit} entries — older activity is not counted`,
+        { context: 'Activity' },
+      );
     }
     return out.slice(0, limit);
   }
@@ -343,6 +414,8 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
   interface Hub {
     id: string;
     nameID: string;
+    /** The legacy address of a hub; older configuration may still name it. */
+    subdomain?: string;
     profile: { displayName: string };
     spaceListFilter?: Array<{ id: string; nameID: string; visibility: string; about: { profile: { displayName: string } } }> | null;
   }
@@ -352,11 +425,13 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
     return {
       id: h.id,
       nameID: handle || h.subdomain || '',
+      subdomain: h.subdomain || undefined,
       profile: { displayName: h.about.displayName ?? '' },
       spaceListFilter: [...(h.curated ?? [])]
         .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((c) => c.node as Json & { id: string; entityType: string; handle?: string; status?: string; about?: { displayName?: string | null } })
-        .filter((n) => n.entityType === 'space')
+        // A curated Space the caller may not see can come back as null in a partial answer.
+        .map((c) => c?.node as (Json & { id: string; entityType: string; handle?: string; status?: string; about?: { displayName?: string | null } }) | null | undefined)
+        .filter((n): n is NonNullable<typeof n> => n?.entityType === 'space')
         .map((n) => ({
           id: n.id,
           nameID: n.handle ?? '',
@@ -367,17 +442,13 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
   }
 
   async function allHubs() {
-    const hubs: Hub[] = [];
-    let after: string | null | undefined;
-    for (let page = 0; page < 20; page++) {
-      const { data } = await next.NextHubs({ first: PAGE.library, after });
-      for (const { node } of data.library.edges) {
-        if (node.entityType === 'innovation_hub') hubs.push(legacyHub(node as unknown as Next.NextHubFragment));
-      }
-      if (!data.library.pageInfo.hasNextPage) break;
-      after = data.library.pageInfo.endCursor;
-    }
-    return hubs;
+    const edges = await pageAll('Innovation hubs', async (after) =>
+      (await next.NextHubs({ first: PAGE.library, after })).data.library,
+    );
+    return edges
+      .map((e) => e.node)
+      .filter((node) => node.entityType === 'innovation_hub')
+      .map((node) => legacyHub(node as unknown as Next.NextHubFragment));
   }
 
   // --- registration -----------------------------------------------------------------
@@ -657,8 +728,22 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
     async spaceActivity({ args }: { args?: { spaceIds?: string[] | null; limit?: number | null; types?: string[] | null } | null }) {
       const types = args?.types?.map((t) => NEXT_TYPE[t]).filter((t): t is string => !!t);
       const limit = args?.limit ?? 5000;
-      const perSpace = await Promise.all((args?.spaceIds ?? []).map((id) => pageSpaceActivity(id, types?.length ? types : undefined, limit)));
-      return ok({ activityFeedGrouped: perSpace.flat() });
+      const spaceIds = args?.spaceIds ?? [];
+      const settled = await Promise.allSettled(spaceIds.map((id) => pageSpaceActivity(id, types?.length ? types : undefined, limit)));
+      const activityFeedGrouped: ActivityEntry[] = [];
+      // A Space whose feed could not be read in full is NAMED, never served as a shorter
+      // feed: the caller caches a Space's entries as complete.
+      const failedSpaceIds: string[] = [];
+      let firstError: unknown;
+      settled.forEach((result, i) => {
+        if (result.status === 'fulfilled') activityFeedGrouped.push(...result.value);
+        else {
+          failedSpaceIds.push(spaceIds[i]);
+          firstError ??= result.reason;
+        }
+      });
+      if (failedSpaceIds.length > 0 && failedSpaceIds.length === spaceIds.length) throw firstError;
+      return ok({ activityFeedGrouped, failedSpaceIds });
     },
 
     // Innovation hubs
@@ -671,7 +756,7 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
     async hubIdByHandle({ nameId }: { nameId: string }) {
       const direct = await resolveId(`/hub/${nameId}`, 'innovation_hub').catch(() => null);
       // A hub is addressed by its handle; older configuration may name its subdomain.
-      const id = direct ?? (await allHubs()).find((h) => h.nameID === nameId)?.id ?? null;
+      const id = direct ?? (await allHubs()).find((h) => h.nameID === nameId || h.subdomain === nameId)?.id ?? null;
       return ok({ lookupByName: { innovationHub: id } });
     },
 
@@ -683,35 +768,25 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
         | (Json & { id: string; handle: string; can: { read: boolean } })
         | null;
       if (!node) return ok(empty);
+      // Face only: the posts cannot be listed, and "no posts" would read as "the migration
+      // is complete". The contract is that an unreadable Space yields no layer at all.
+      if (!node.can.read) return ok(empty);
       const subspaces = await subspacesOf(node.id);
-      // LEGACY-GD-POSTS: the legacy callouts are the Space's own posts here. A viewer who
-      // sees only the Space's face cannot list them; the subspaces are still served.
-      const callouts: Array<{
-        id: string;
-        nameID: string;
-        framing: { profile: { displayName: string; description?: string; tagsets: Array<{ name: string; tags: string[] }> } };
-      }> = [];
-      if (node.can.read) {
-        let after: string | null | undefined;
-        for (let page = 0; page < 100; page++) {
-          const posts = (await next.NextSpacePosts({ space: node.id, first: PAGE.posts, after })).data.spacePosts;
-          for (const { node: post } of posts.edges) {
-            callouts.push({
-              id: post.id,
-              nameID: post.handle,
-              framing: {
-                profile: {
-                  displayName: post.about.displayName ?? '',
-                  description: post.about.description ?? undefined,
-                  tagsets: [{ name: 'default', tags: post.tags }],
-                },
-              },
-            });
-          }
-          if (!posts.pageInfo.hasNextPage) break;
-          after = posts.pageInfo.endCursor;
-        }
-      }
+      // LEGACY-GD-POSTS: the legacy callouts are the Space's own posts here.
+      const posts = await pageAll(`Posts of Space ${nameId}`, async (after) =>
+        (await next.NextSpacePosts({ space: node.id, first: PAGE.posts, after })).data.spacePosts,
+      );
+      const callouts = posts.map(({ node: post }) => ({
+        id: post.id,
+        nameID: post.handle,
+        framing: {
+          profile: {
+            displayName: post.about.displayName ?? '',
+            description: post.about.description ?? undefined,
+            tagsets: [{ name: 'default', tags: post.tags }],
+          },
+        },
+      }));
       return ok({
         lookupByName: {
           space: {
@@ -765,7 +840,11 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
               usage: can.free.usage ?? 0,
             },
           ]
-        : [];
+        : !can.allowed && can.reason === 'ENTITLEMENT'
+          ? // No free-space entry is served, yet the Go server refuses creation for lack of
+            // entitlement: say so, or the preflight reads "unknown" and lets it through.
+            [{ type: 'ACCOUNT_SPACE_FREE', dataType: 'FLAG', enabled: true, isAvailable: false, limit: 0, usage: 0 }]
+          : [];
       return ok({ lookup: { account: { id: account.id, license: { entitlements } } } });
     },
     packIdByHandle: async ({ nameId }: { nameId: string }) =>
@@ -835,11 +914,39 @@ export function adapt(next: NextSdk, options: AdapterOptions) {
     while (spaces.length < limit) {
       const { data } = await next.NextMySpaces({ first: Math.min(PAGE.spaces, limit - spaces.length), after });
       spaces.push(...data.spaces.edges.map((e) => e.node));
-      if (!data.spaces.pageInfo.hasNextPage || data.spaces.edges.length === 0) break;
-      after = data.spaces.pageInfo.endCursor;
+      const { hasNextPage, endCursor } = data.spaces.pageInfo;
+      if (!hasNextPage || data.spaces.edges.length === 0 || !endCursor || endCursor === after) break;
+      after = endCursor;
     }
     return spaces;
   }
 
-  return sdk;
+  // Every operation runs with its own note of partial answers. When there were any, the
+  // operation throws ONCE: the mapped data it produced, plus the server's own errors —
+  // the shape the services' partial-error recovery reads. Had the partial data not been
+  // mappable (an operation needs something that came back null), the first raw error is
+  // thrown instead, exactly as before.
+  const guarded = Object.fromEntries(
+    Object.entries(sdk).map(([name, operation]) => [
+      name,
+      (...args: unknown[]) => {
+        const run: PartialRun = { errors: [] };
+        return partialRun.run(run, async () => {
+          let result: Result<unknown>;
+          try {
+            result = await (operation as (...a: unknown[]) => Promise<Result<unknown>>)(...args);
+          } catch (err) {
+            if (run.first && !(err as { response?: unknown }).response) throw run.first;
+            throw err;
+          }
+          if (run.errors.length === 0) return result;
+          throw Object.assign(new Error(run.errors[0]?.message ?? `${name}: partial response`), {
+            response: { status: 200, data: result.data, errors: run.errors },
+          });
+        });
+      },
+    ]),
+  ) as typeof sdk;
+
+  return guarded;
 }

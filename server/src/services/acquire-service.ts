@@ -171,15 +171,29 @@ export const CONTRIBUTION_EVENT_TYPES: string[] = [
  * its own so join events are not crowded out by the contribution limit.
  */
 export async function fetchActivityEntries(sdk: Sdk, spaceIds: string[]): Promise<RawActivityEntry[]> {
+  return (await fetchActivityEntriesWithStatus(sdk, spaceIds)).entries;
+}
+
+/**
+ * As {@link fetchActivityEntries}, also naming the Spaces whose feed could not be read in
+ * full. A caller that stores entries per Space must not store those Spaces: what came back
+ * for them is not their whole feed.
+ */
+export async function fetchActivityEntriesWithStatus(
+  sdk: Sdk,
+  spaceIds: string[],
+): Promise<{ entries: RawActivityEntry[]; failedSpaceIds: string[] }> {
   const [contributions, joins] = await Promise.all([
     fetchActivityFeedChunked(sdk, spaceIds, CONTRIBUTION_EVENT_TYPES),
     fetchActivityFeedChunked(sdk, spaceIds, ['MEMBER_JOINED']),
   ]);
+  const failedSpaceIds = [...new Set([...contributions.failedSpaceIds, ...joins.failedSpaceIds])];
   getLogger().info(
-    `Fetched ${contributions.length} contribution + ${joins.length} MEMBER_JOINED activity entries for ${spaceIds.length} space(s)`,
+    `Fetched ${contributions.entries.length} contribution + ${joins.entries.length} MEMBER_JOINED activity entries for ${spaceIds.length} space(s)` +
+      (failedSpaceIds.length ? ` (${failedSpaceIds.length} Space feed(s) failed)` : ''),
     { context: 'Acquire' },
   );
-  return [...contributions, ...joins];
+  return { entries: [...contributions.entries, ...joins.entries], failedSpaceIds };
 }
 
 /**
@@ -191,21 +205,36 @@ async function fetchActivityFeedChunked(
   sdk: Sdk,
   spaceIds: string[],
   types: string[],
-): Promise<RawActivityEntry[]> {
+): Promise<{ entries: RawActivityEntry[]; failedSpaceIds: string[] }> {
   const chunkSize = Math.max(1, loadConfig().activitySpacesPerQuery);
   const chunks: string[][] = [];
   for (let i = 0; i < spaceIds.length; i += chunkSize) {
     chunks.push(spaceIds.slice(i, i + chunkSize));
   }
-  const results = await Promise.all(
+  // One failed chunk (or one failed Space inside a chunk) must not hide the others: the
+  // Spaces it covered are named as failed. Only when NOTHING could be read is it an error.
+  const results = await Promise.allSettled(
     chunks.map(async (chunk) => {
       const { data } = await sdk.spaceActivity({
         args: { spaceIds: chunk, limit: 5000, types: types as any },
       });
-      return data.activityFeedGrouped as RawActivityEntry[];
+      return data as { activityFeedGrouped: RawActivityEntry[]; failedSpaceIds?: string[] };
     }),
   );
-  return results.flat();
+  const entries: RawActivityEntry[] = [];
+  const failedSpaceIds: string[] = [];
+  let firstError: unknown;
+  results.forEach((result, i) => {
+    if (result.status === 'fulfilled') {
+      entries.push(...result.value.activityFeedGrouped);
+      failedSpaceIds.push(...(result.value.failedSpaceIds ?? []));
+    } else {
+      failedSpaceIds.push(...chunks[i]);
+      firstError ??= result.reason;
+    }
+  });
+  if (firstError !== undefined && failedSpaceIds.length === spaceIds.length) throw firstError;
+  return { entries, failedSpaceIds };
 }
 
 /**

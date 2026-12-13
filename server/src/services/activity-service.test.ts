@@ -69,6 +69,29 @@ describe('loadActivityEntries', () => {
     expect(sdk.spaceActivity.mock.calls[2][0].args.spaceIds).toEqual(['s-c']);
   });
 
+  it('keeps a Space whose feed failed unavailable and uncached, and serves the others', async () => {
+    sdk.spaceActivity.mockImplementation(async ({ args }: { args: { spaceIds: string[]; types: string[] } }) => ({
+      data: {
+        activityFeedGrouped: args.types.includes('MEMBER_JOINED') ? [] : [entry('s-a', 1)],
+        // The contribution sweep could not read all of b's feed.
+        failedSpaceIds: args.types.includes('MEMBER_JOINED') ? [] : ['s-b'],
+      },
+    }));
+    const spaces = [
+      { nameId: 'a', id: 's-a' },
+      { nameId: 'b', id: 's-b' },
+    ];
+    const l0 = new Map([
+      ['s-a', 's-a'],
+      ['s-b', 's-b'],
+    ]);
+    const out = await loadActivityEntries('u1', auth, spaces, l0);
+    expect(out.entries).toHaveLength(1);
+    expect(out.unavailable).toEqual(['b']);
+    expect(getCacheEntry('u1', activityCacheId('a'))).not.toBeNull();
+    expect(getCacheEntry('u1', activityCacheId('b'))).toBeNull();
+  });
+
   it('reports an unreadable feed as unavailable instead of failing the item', async () => {
     sdk.spaceActivity.mockRejectedValue(new Error('403'));
     const out = await loadActivityEntries('u1', auth, [{ nameId: 'a', id: 's-a' }], new Map([['s-a', 's-a']]));

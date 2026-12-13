@@ -170,6 +170,114 @@ describe('the services SDK over the Go server API', () => {
     expect(hubs[0].spaceListFilter.map((s: { nameID: string }) => s.nameID)).toEqual(['a', 'b']);
   });
 
+  it('never returns a list that was cut short as complete', async () => {
+    // The server says there is more, but hands back the same cursor: the role set would
+    // silently miss people, so the read fails instead.
+    const stuck = { pageInfo: { hasNextPage: true, endCursor: 'same' }, edges: [{ node: { roles: ['member'], actor: user } }] };
+    const NextMembers = vi.fn(() => res({ members: stuck }));
+    const { sdk } = sdkWith({ NextSpaceByUrl: vi.fn(() => res({ resolve: { state: 'OK', node: space() } })), NextMembers });
+    await expect(sdk.spaceByHandle({ nameId: 'atlas' })).rejects.toThrow(/incomplete/);
+    expect(NextMembers).toHaveBeenCalledTimes(2);
+  });
+
+  it('hands a partial answer on in the contract shape, with the server errors', async () => {
+    // graphql-request throws when a response carries errors, with the Go-shaped data on it.
+    const partial = Object.assign(new Error('nested field refused'), {
+      response: { status: 200, data: { resolve: { state: 'OK', node: space() } }, errors: [{ message: 'nested field refused', path: ['resolve', 'node', 'host'], extensions: { code: 'FORBIDDEN' } }] },
+    });
+    const { sdk } = sdkWith({ NextSpaceByUrl: vi.fn(() => Promise.reject(partial)) });
+    const err = await sdk.spaceByHandle({ nameId: 'atlas' }).catch((e: unknown) => e);
+    expect(err.response.errors).toEqual([expect.objectContaining({ extensions: { code: 'FORBIDDEN' } })]);
+    // What the services' recovery reads: lookupByName, not resolve.
+    expect(err.response.data.lookupByName.space).toMatchObject({ nameID: 'atlas', community: { roleSet: { memberUsers: [{ id: 'u1' }] } } });
+
+    // Partial data that cannot be mapped: the original error, untouched.
+    const unusable = Object.assign(new Error('boom'), { response: { status: 200, data: { resolve: null }, errors: [{ message: 'boom' }] } });
+    const b = sdkWith({ NextSpaceByUrl: vi.fn(() => Promise.reject(unusable)) });
+    await expect(b.sdk.spaceByHandle({ nameId: 'atlas' })).rejects.toBe(unusable);
+
+    // A failed mutation is never continued past.
+    const refused = Object.assign(new Error('refused'), { response: { status: 200, data: { setSpaceStatus: null }, errors: [{ message: 'refused' }] } });
+    const c = sdkWith({ NextSetSpaceStatus: vi.fn(() => Promise.reject(refused)) });
+    await expect(c.sdk.deactivateSpace({ spaceId: 's1' })).rejects.toBe(refused);
+  });
+
+  it('keeps the readable hubs when one curated Space is refused', async () => {
+    const hub = (id: string, curated: unknown) => ({ entityType: 'innovation_hub', id, url: `/hub/${id}`, subdomain: `${id}-alias`, about: { displayName: id }, curated });
+    const partial = Object.assign(new Error('curated refused'), {
+      response: {
+        status: 200,
+        data: { library: page([hub('h1', null), hub('h2', [{ sortOrder: 1, node: null }, { sortOrder: 2, node: { entityType: 'space', id: 'a', handle: 'a', status: 'ACTIVE', about: { displayName: 'A' } } }])]) },
+        errors: [{ message: 'curated refused', extensions: { code: 'FORBIDDEN' } }],
+      },
+    });
+    const { sdk } = sdkWith({ NextHubs: vi.fn(() => Promise.reject(partial)) });
+    const err = await sdk.hubs().catch((e: unknown) => e);
+    const hubs = err.response.data.platform.library.innovationHubs;
+    expect(hubs.map((h: { nameID: string }) => h.nameID)).toEqual(['h1', 'h2']);
+    expect(hubs[1].spaceListFilter.map((x: { nameID: string }) => x.nameID)).toEqual(['a']);
+  });
+
+  it('finds a hub by its legacy subdomain when the handle differs', async () => {
+    const hub = { entityType: 'innovation_hub', id: 'h1', url: '/hub/actual-handle', subdomain: 'legacy-alias', about: { displayName: 'H' }, curated: [] };
+    const { sdk } = sdkWith({
+      NextResolveId: vi.fn(() => res({ resolve: { state: 'NOT_FOUND', node: null } })),
+      NextHubs: vi.fn(() => res({ library: page([hub]) })),
+    });
+    expect((await sdk.hubIdByHandle({ nameId: 'legacy-alias' })).data.lookupByName.innovationHub).toBe('h1');
+    expect((await sdk.hubIdByHandle({ nameId: 'actual-handle' })).data.lookupByName.innovationHub).toBe('h1');
+    expect((await sdk.hubIdByHandle({ nameId: 'nope' })).data.lookupByName.innovationHub).toBeNull();
+  });
+
+  it('names the Spaces whose activity failed instead of failing or shortening the rest', async () => {
+    const entry = (id: string) => ({ id, type: 'post-created', createdAt: 't', actor: { id: 'u1', actorType: 'user' }, space: { id: 's1' }, payload: null });
+    const NextSpaceActivity = vi.fn((v: { space: string }) =>
+      v.space === 'bad' ? Promise.reject(new Error('page failed')) : res({ spaceActivity: page([entry('a1')]) }),
+    );
+    const { sdk } = sdkWith({ NextSpaceActivity });
+    const out = (await sdk.spaceActivity({ args: { spaceIds: ['s1', 'bad'], limit: 5000 } })).data;
+    expect(out.activityFeedGrouped.map((e: { id: string }) => e.id)).toEqual(['a1']);
+    expect(out.failedSpaceIds).toEqual(['bad']);
+    // Nothing readable at all is still an error.
+    await expect(sdk.spaceActivity({ args: { spaceIds: ['bad'], limit: 5000 } })).rejects.toThrow('page failed');
+  });
+
+  it('bounds activity on the entries seen, so an empty page does not cost a full one', async () => {
+    const entry = (id: string) => ({ id, type: 'post-created', createdAt: 't', actor: { id: 'u1', actorType: 'user' }, space: { id: 's1' }, payload: null });
+    const full = (n: number, more: boolean) => ({ pageInfo: { hasNextPage: more, endCursor: `c${n}` }, edges: Array.from({ length: 100 }, (_, i) => ({ node: entry(`e${n}-${i}`) })) });
+    const NextSpaceActivity = vi
+      .fn()
+      .mockReturnValueOnce(res({ spaceActivity: { pageInfo: { hasNextPage: true, endCursor: 'c0' }, edges: [] } }))
+      .mockReturnValueOnce(res({ spaceActivity: full(1, true) }))
+      .mockReturnValueOnce(res({ spaceActivity: full(2, true) }));
+    const { sdk } = sdkWith({ NextSpaceActivity });
+    // A limit of 200 is two pages of entries: the empty first page must not use one up.
+    const out = (await sdk.spaceActivity({ args: { spaceIds: ['s1'], limit: 200 } })).data.activityFeedGrouped;
+    expect(out).toHaveLength(200);
+    expect(NextSpaceActivity).toHaveBeenCalledTimes(3);
+  });
+
+  it('serves no GemeenteDelers layer for a Space the caller sees only the face of', async () => {
+    const gd = (read: boolean) => ({ resolve: { state: 'OK', node: { entityType: 'space', id: 'gd', handle: 'gemeentedelers', can: { read } } } });
+    const NextSpacePosts = vi.fn(() => res({ spacePosts: page([]) }));
+    const child = space({ id: 'c1', handle: 'c1', url: '/gemeentedelers/challenges/c1', depth: 1 });
+    const NextSubspaces = vi.fn(() => res({ spaces: page([child]) }));
+    const face = sdkWith({ NextGdSpace: vi.fn(() => res(gd(false))), NextSpacePosts, NextSubspaces });
+    // "No posts" would read as "migration complete": an unreadable Space is no Space.
+    expect((await face.sdk.spacePostsAndSubspaces({ nameId: 'gemeentedelers' })).data.lookupByName.space).toBeNull();
+    expect(NextSpacePosts).not.toHaveBeenCalled();
+    const readable = sdkWith({ NextGdSpace: vi.fn(() => res(gd(true))), NextSpacePosts, NextSubspaces });
+    expect((await readable.sdk.spacePostsAndSubspaces({ nameId: 'gemeentedelers' })).data.lookupByName.space.subspaces).toHaveLength(1);
+  });
+
+  it('reports a creation refused for lack of entitlement even when no entitlement is served', async () => {
+    const account = { id: 'acc', entitlements: [], canCreate: [{ kind: 'space', allowed: false, reason: 'ENTITLEMENT' }], hosted: { packs: [] } };
+    const { sdk } = sdkWith({ NextSpaceHost: vi.fn(() => res({ resolve: { state: 'OK', node: { entityType: 'space', id: 's1', host: { id: 'o1', account } } } })) });
+    await sdk.spaceHostAccount({ nameId: 'atlas' });
+    const ent = (await sdk.accountEntitlements({ accountId: 'acc' })).data.lookup.account.license.entitlements;
+    expect(ent).toEqual([expect.objectContaining({ type: 'ACCOUNT_SPACE_FREE', isAvailable: false })]);
+  });
+
   it('answers the registration checks from the host account', async () => {
     const account = (allowed: boolean, reason: string | null, usage: number) => ({
       id: 'acc',

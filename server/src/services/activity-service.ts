@@ -13,7 +13,7 @@ import type { AuthContext } from '../auth/middleware.js';
 import { createAlkemioSdk } from '../graphql/client.js';
 import { getLogger } from '../logging/logger.js';
 import { activityCacheId, getCacheEntry, setCacheEntry } from '../cache/cache-service.js';
-import { fetchActivityEntries, type RawActivityEntry } from './acquire-service.js';
+import { fetchActivityEntriesWithStatus, type RawActivityEntry } from './acquire-service.js';
 import {
   aggregateActivityCounts,
   aggregateActivityCountsByPeriod,
@@ -64,11 +64,14 @@ export async function loadActivityEntries(
   if (missing.length > 0) {
     const sdk = await createAlkemioSdk(auth);
     let fetched: RawActivityEntry[] = [];
+    let failed = new Set<string>();
     try {
-      fetched = await fetchActivityEntries(
+      const result = await fetchActivityEntriesWithStatus(
         sdk,
         missing.map((s) => s.id),
       );
+      fetched = result.entries;
+      failed = new Set(result.failedSpaceIds);
     } catch (err) {
       getLogger().warn(`Activity feed unavailable: ${(err as Error).message}`, { context: 'Activity' });
       unavailable.push(...missing.map((s) => s.nameId));
@@ -80,6 +83,12 @@ export async function loadActivityEntries(
       if (l0 && byL0.has(l0)) byL0.get(l0)!.push(e);
     }
     for (const space of missing) {
+      // A feed that could not be read in full is neither shown nor cached as this Space's
+      // activity: it stays unavailable and is fetched again on the next load.
+      if (failed.has(space.id)) {
+        unavailable.push(space.nameId);
+        continue;
+      }
       const own = byL0.get(space.id) ?? [];
       setCacheEntry(userId, activityCacheId(space.nameId), JSON.stringify({ entries: own } satisfies ActivityRow));
       entries.push(...own);
