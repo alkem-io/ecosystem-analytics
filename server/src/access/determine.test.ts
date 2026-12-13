@@ -4,10 +4,10 @@ import type { GateRef } from './policy.js';
 import type { AuthContext } from '../auth/middleware.js';
 
 const AUTH = { userId: 'u1', session: { sessionId: 's1' } } as unknown as AuthContext;
-const L0: GateRef = { path: ['programmagroei'], key: 'programmagroei' };
+const L0: GateRef = { path: ['kenniscentruminnovatie'], key: 'kenniscentruminnovatie' };
 const L1: GateRef = {
-  path: ['programmagroei', 'landelijkinnovatiemonitor'],
-  key: 'programmagroei/landelijkinnovatiemonitor',
+  path: ['kenniscentruminnovatie', 'landelijkinnovatiemonitor'],
+  key: 'kenniscentruminnovatie/landelijkinnovatiemonitor',
 };
 const L2: GateRef = { path: ['a1', 'b2', 'c3'], key: 'a1/b2/c3' };
 
@@ -59,9 +59,9 @@ describe('determineLevel — roles returned', () => {
     await run(sdk, L0);
     await run(sdk, L1);
     await run(sdk, L2);
-    expect(sdk.spaceMembership).toHaveBeenCalledWith({ path: ['programmagroei'] });
+    expect(sdk.spaceMembership).toHaveBeenCalledWith({ path: ['kenniscentruminnovatie'] });
     expect(sdk.spaceMembership).toHaveBeenCalledWith({
-      path: ['programmagroei', 'landelijkinnovatiemonitor'],
+      path: ['kenniscentruminnovatie', 'landelijkinnovatiemonitor'],
     });
     expect(sdk.spaceMembership).toHaveBeenCalledWith({ path: ['a1', 'b2', 'c3'] });
   });

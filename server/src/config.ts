@@ -38,6 +38,11 @@ export interface FeaturesConfig {
   aiQueryEnabled: boolean;
 }
 
+/** Maintenance mode (`MAINTENANCE_MODE`): the apps show a notice and the API answers 503. */
+export interface MaintenanceConfig {
+  enabled: boolean;
+}
+
 /** OIDC Relying Party configuration (EA as its own Alkemio/Hydra client). */
 export interface OidcConfig {
   issuer: string;
@@ -162,6 +167,7 @@ export interface ServerConfig {
   openai: OpenAIConfig;
   query: QueryConfig;
   features: FeaturesConfig;
+  maintenance: MaintenanceConfig;
   oidc: OidcConfig;
   session: SessionConfig;
   /** Per-app dashboard profiles, keyed by app id (feature 017). `vng` preserved; `govtech` added. */
@@ -248,6 +254,7 @@ export function loadConfig(): ServerConfig {
     openai: { api_key: string; base_url: string; model: string; max_tokens: number; temperature: number };
     query: { session_ttl_minutes: number; max_query_length: number; max_feedback_length: number };
     features: { ai_query_enabled: boolean };
+    maintenance?: { enabled?: boolean | string };
     oidc: {
       issuer: string;
       client_id: string;
@@ -306,6 +313,7 @@ export function loadConfig(): ServerConfig {
     features: {
       aiQueryEnabled: yml.features.ai_query_enabled,
     },
+    maintenance: { enabled: String(yml.maintenance?.enabled ?? 'false').toLowerCase() === 'true' },
     oidc,
     session,
     dashboards: { vng, govtech },

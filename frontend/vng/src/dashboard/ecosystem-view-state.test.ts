@@ -61,8 +61,8 @@ describe('round trip', () => {
 
   it('remembers a guest’s orchestrator choice for the visit', () => {
     const storage = fakeStorage();
-    writeViewState(storage, KEY, { ...EMPTY_VIEW_STATE, guestChoice: 'programmagroei' });
-    expect(readViewState(storage, KEY).guestChoice).toBe('programmagroei');
+    writeViewState(storage, KEY, { ...EMPTY_VIEW_STATE, guestChoice: 'kenniscentruminnovatie' });
+    expect(readViewState(storage, KEY).guestChoice).toBe('kenniscentruminnovatie');
   });
 
   it('keeps each hub’s state apart', () => {

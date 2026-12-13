@@ -1,7 +1,7 @@
 /** Feature 027 — `GET /api/auth/access/spaces` over real HTTP (contracts/api-access-sets.md §1). */
 process.env.DB_PATH = ':memory:';
 process.env.EXPLORER_ACCESS_GATE = 'none';
-process.env.VNG_ACCESS_GATE = 'programmagroei, programmagroei/landelijkinnovatiemonitor';
+process.env.VNG_ACCESS_GATE = 'kenniscentruminnovatie, kenniscentruminnovatie/landelijkinnovatiemonitor';
 process.env.VNG_ACCESS_GATE_NAME = 'Kenniscentrum Innovatie';
 process.env.VNG_ACCESS_GATE_NAMES = '';
 process.env.VNG_ADMIN_GATE = 'beheerders';
@@ -39,15 +39,15 @@ describe('GET /api/auth/access/spaces', () => {
       gated: true,
       spaces: [
         {
-          key: 'programmagroei',
+          key: 'kenniscentruminnovatie',
           displayName: 'Kenniscentrum Innovatie',
-          url: 'https://alkem.io/programmagroei',
+          url: 'https://alkem.io/kenniscentruminnovatie',
         },
         {
           // No configured name and no probe yet: the last path segment.
-          key: 'programmagroei/landelijkinnovatiemonitor',
+          key: 'kenniscentruminnovatie/landelijkinnovatiemonitor',
           displayName: 'landelijkinnovatiemonitor',
-          url: 'https://alkem.io/programmagroei/challenges/landelijkinnovatiemonitor',
+          url: 'https://alkem.io/kenniscentruminnovatie/challenges/landelijkinnovatiemonitor',
         },
       ],
     });
@@ -58,11 +58,11 @@ describe('GET /api/auth/access/spaces', () => {
     const sdk = {
       spaceMembership: async () => ({
         data: {
-          space: { id: 'x', about: { profile: { displayName: 'Programma Groei', url: 'https://alkem.io/programmagroei' } } },
+          space: { id: 'x', about: { profile: { displayName: 'Programma Groei', url: 'https://alkem.io/kenniscentruminnovatie' } } },
         },
       }),
     } as unknown as ProbeSdk;
-    await probeGate({ path: ['programmagroei'], key: 'programmagroei' }, '', {
+    await probeGate({ path: ['kenniscentruminnovatie'], key: 'kenniscentruminnovatie' }, '', {
       sdk,
       alkemioServerUrl: 'https://alkem.io',
     });

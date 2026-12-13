@@ -12,8 +12,8 @@ import {
 } from './policy.js';
 
 const LIM: GateRef = {
-  path: ['programmagroei', 'landelijkinnovatiemonitor'],
-  key: 'programmagroei/landelijkinnovatiemonitor',
+  path: ['kenniscentruminnovatie', 'landelijkinnovatiemonitor'],
+  key: 'kenniscentruminnovatie/landelijkinnovatiemonitor',
 };
 
 describe('parseGateRef', () => {
@@ -23,29 +23,29 @@ describe('parseGateRef', () => {
   });
 
   it('parses a path of one to three nameIDs', () => {
-    expect(parseGateRef('programmagroei')).toEqual({
-      path: ['programmagroei'],
-      key: 'programmagroei',
+    expect(parseGateRef('kenniscentruminnovatie')).toEqual({
+      path: ['kenniscentruminnovatie'],
+      key: 'kenniscentruminnovatie',
     });
-    expect(parseGateRef('programmagroei/landelijkinnovatiemonitor')).toEqual(LIM);
+    expect(parseGateRef('kenniscentruminnovatie/landelijkinnovatiemonitor')).toEqual(LIM);
     expect(parseGateRef('a1/b2/c3')).toEqual({ path: ['a1', 'b2', 'c3'], key: 'a1/b2/c3' });
   });
 
   it('tolerates surrounding whitespace and a leading/trailing slash, and lowercases', () => {
-    expect(parseGateRef(' /Programmagroei/LandelijkInnovatieMonitor/ ')).toEqual(LIM);
+    expect(parseGateRef(' /KennisCentrumInnovatie/LandelijkInnovatieMonitor/ ')).toEqual(LIM);
   });
 
   it('accepts a full Alkemio Space URL, ignoring host and the challenges/opportunities segments', () => {
     expect(
-      parseGateRef('https://alkem.io/programmagroei/challenges/landelijkinnovatiemonitor'),
+      parseGateRef('https://alkem.io/kenniscentruminnovatie/challenges/landelijkinnovatiemonitor'),
     ).toEqual(LIM);
     expect(parseGateRef('https://acc-alkem.io/a1/challenges/b2/opportunities/c3')).toEqual({
       path: ['a1', 'b2', 'c3'],
       key: 'a1/b2/c3',
     });
-    expect(parseGateRef('https://alkem.io/programmagroei/')).toEqual({
-      path: ['programmagroei'],
-      key: 'programmagroei',
+    expect(parseGateRef('https://alkem.io/kenniscentruminnovatie/')).toEqual({
+      path: ['kenniscentruminnovatie'],
+      key: 'kenniscentruminnovatie',
     });
   });
 
@@ -55,7 +55,7 @@ describe('parseGateRef', () => {
     ['four levels', 'a1/b2/c3/d4'],
     ['empty segments', 'nope///'],
     ['invalid characters', 'pro gramma'],
-    ['invalid characters in a segment', 'programmagroei/lim!'],
+    ['invalid characters in a segment', 'kenniscentruminnovatie/lim!'],
     ['a URL with no path', 'https://alkem.io/'],
     ['a URL with an unexpected marker', 'https://alkem.io/space/foo/bar'],
   ])('rejects %s', (_label, value) => {
@@ -71,7 +71,7 @@ describe('parseGateRef', () => {
 describe('gateUrlPath', () => {
   it('builds the Alkemio URL path for each depth', () => {
     expect(gateUrlPath({ path: ['a1'], key: 'a1' })).toBe('/a1');
-    expect(gateUrlPath(LIM)).toBe('/programmagroei/challenges/landelijkinnovatiemonitor');
+    expect(gateUrlPath(LIM)).toBe('/kenniscentruminnovatie/challenges/landelijkinnovatiemonitor');
     expect(gateUrlPath({ path: ['a1', 'b2', 'c3'], key: 'a1/b2/c3' })).toBe(
       '/a1/challenges/b2/opportunities/c3',
     );
@@ -84,8 +84,8 @@ describe('parseGateList', () => {
       { path: ['a'], key: 'a' },
       { path: ['b', 'c'], key: 'b/c' },
     ]);
-    expect(parseGateList('https://alkem.io/programmagroei')).toEqual([
-      { path: ['programmagroei'], key: 'programmagroei' },
+    expect(parseGateList('https://alkem.io/kenniscentruminnovatie')).toEqual([
+      { path: ['kenniscentruminnovatie'], key: 'kenniscentruminnovatie' },
     ]);
   });
 

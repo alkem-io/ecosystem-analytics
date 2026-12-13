@@ -9,7 +9,7 @@
  * TWO THINGS THAT LOOK LIKE MISTAKES AND ARE NOT:
  *
  *  1. The orchestrator need NOT be one of the hub's listed Spaces. Verified against the
- *     live platform: VIH's orchestrator (`programmagroei`) is not in `vih-test`'s list.
+ *     live platform: VIH's orchestrator (`kenniscentruminnovatie`) is not in `vih-test`'s list.
  *     Callers therefore pass `orchestratorNameId` separately from `listedSpaceNameIds`
  *     and make sure the dataset covers it.
  *

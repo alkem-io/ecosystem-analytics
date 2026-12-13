@@ -22,9 +22,9 @@ const determine = vi.mocked(determineLevel);
 // Feature 027: the viewer Spaces as links — the admin Spaces are never in /me.
 const VIEWER_SPACES = [
   {
-    key: 'programmagroei',
+    key: 'kenniscentruminnovatie',
     displayName: 'Kenniscentrum Innovatie',
-    url: 'https://alkem.io/programmagroei',
+    url: 'https://alkem.io/kenniscentruminnovatie',
     exists: 'unknown',
   },
   // The production default also admits members of the Innovatiemonitor Space.

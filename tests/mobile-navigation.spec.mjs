@@ -385,7 +385,7 @@ async function bootAdmin(page) {
   );
   await page.route('**/api/features', (r) => json(r, {}));
   await page.route('**/api/meta', (r) => json(r, { environment: 'test' }));
-  const pg = { key: 'programmagroei', displayName: 'Kenniscentrum Innovatie', url: 'https://alkem.io/programmagroei', exists: 'yes' };
+  const pg = { key: 'kenniscentruminnovatie', displayName: 'Kenniscentrum Innovatie', url: 'https://alkem.io/kenniscentruminnovatie', exists: 'yes' };
   await page.route('**/api/vng/admin/access', (r) =>
     json(r, { viewers: [pg], admins: [pg], me: { displayName: 'Mia', viewer: true, manager: true } }),
   );

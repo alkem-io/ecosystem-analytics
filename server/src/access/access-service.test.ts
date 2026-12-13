@@ -1,8 +1,8 @@
 process.env.DB_PATH = ':memory:';
 process.env.EXPLORER_ACCESS_GATE = 'none';
-process.env.VNG_ACCESS_GATE = 'programmagroei/landelijkinnovatiemonitor';
+process.env.VNG_ACCESS_GATE = 'kenniscentruminnovatie/landelijkinnovatiemonitor';
 process.env.VNG_ACCESS_GATE_NAME = 'Landelijk Innovatie Monitor'; // independent of the yml default
-process.env.VNG_ADMIN_GATE = 'programmagroei';
+process.env.VNG_ADMIN_GATE = 'kenniscentruminnovatie';
 process.env.GOVTECH_ACCESS_GATE = 'govtechspace/govgate';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -19,10 +19,10 @@ import { probeGate, resetGateInfo, type ProbeSdk } from './probe.js';
 import type { AuthContext } from '../auth/middleware.js';
 
 const determine = vi.mocked(determineLevel);
-const LIM_KEY = 'programmagroei/landelijkinnovatiemonitor';
-const LIM = { path: ['programmagroei', 'landelijkinnovatiemonitor'], key: LIM_KEY };
-const PG = { path: ['programmagroei'], key: 'programmagroei' };
-const VNG_SET_KEY = `v:${LIM_KEY}|a:programmagroei`;
+const LIM_KEY = 'kenniscentruminnovatie/landelijkinnovatiemonitor';
+const LIM = { path: ['kenniscentruminnovatie', 'landelijkinnovatiemonitor'], key: LIM_KEY };
+const PG = { path: ['kenniscentruminnovatie'], key: 'kenniscentruminnovatie' };
+const VNG_SET_KEY = `v:${LIM_KEY}|a:kenniscentruminnovatie`;
 const auth = (sessionId: string, userId = 'u1') =>
   ({ userId, session: { sessionId } }) as unknown as AuthContext;
 
@@ -119,7 +119,7 @@ describe('decide', () => {
     await decide(auth('s1'), 'vng');
     const existsFor = determine.mock.calls[0][2];
     expect(existsFor(LIM_KEY)).toBe('no');
-    expect(existsFor('programmagroei')).toBe('unknown');
+    expect(existsFor('kenniscentruminnovatie')).toBe('unknown');
   });
 
   it('propagates an Alkemio auth error', async () => {
@@ -146,7 +146,7 @@ describe('report', () => {
       {
         key: LIM_KEY,
         displayName: 'Landelijk Innovatie Monitor',
-        url: 'https://alkem.io/programmagroei/challenges/landelijkinnovatiemonitor',
+        url: 'https://alkem.io/kenniscentruminnovatie/challenges/landelijkinnovatiemonitor',
         exists: 'unknown',
       },
     ];

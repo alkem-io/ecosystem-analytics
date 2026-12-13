@@ -4,7 +4,7 @@
  */
 process.env.DB_PATH = ':memory:';
 process.env.EXPLORER_ACCESS_GATE = 'none';
-process.env.VNG_ACCESS_GATE = 'programmagroei';
+process.env.VNG_ACCESS_GATE = 'kenniscentruminnovatie';
 process.env.VNG_ADMIN_GATE = 'beheer';
 process.env.GOVTECH_ACCESS_GATE = 'none';
 import { describe, it, expect, vi, beforeEach } from 'vitest';

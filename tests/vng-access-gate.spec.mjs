@@ -28,16 +28,16 @@ const F = JSON.parse(
 const VNG_URL = process.env.VNG_URL ?? 'http://localhost:5174';
 
 const GATE = {
-  key: 'programmagroei/landelijkinnovatiemonitor',
+  key: 'kenniscentruminnovatie/landelijkinnovatiemonitor',
   displayName: 'Landelijk Innovatie Monitor',
-  url: 'https://alkem.io/programmagroei/challenges/landelijkinnovatiemonitor',
+  url: 'https://alkem.io/kenniscentruminnovatie/challenges/landelijkinnovatiemonitor',
   exists: 'yes',
 };
 // Feature 027: several viewer Spaces, each listed with its link.
 const SECOND = {
-  key: 'programmagroei',
+  key: 'kenniscentruminnovatie',
   displayName: 'Kenniscentrum Innovatie',
-  url: 'https://alkem.io/programmagroei',
+  url: 'https://alkem.io/kenniscentruminnovatie',
   exists: 'yes',
 };
 const VIEWER_SPACES = [GATE, SECOND];

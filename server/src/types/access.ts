@@ -44,7 +44,7 @@ export type AccessPolicy =
 
 /** A Space as shown to people: on the sign-in, no-access and admin screens (feature 027). */
 export interface GateLink {
-  /** The gate path, e.g. `programmagroei`. */
+  /** The gate path, e.g. `kenniscentruminnovatie`. */
   key: string;
   /** Probe name, else the configured fallback, else the last path segment. */
   displayName: string;

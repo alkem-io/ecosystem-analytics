@@ -19,7 +19,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const F = JSON.parse(readFileSync(resolve(HERE, 'fixtures', 'vng-ecosystem-fixtures.json'), 'utf8'));
 const VNG_URL = process.env.VNG_URL ?? 'http://localhost:5174';
 
-const PG = { key: 'programmagroei', displayName: 'Kenniscentrum Innovatie', url: 'https://alkem.io/programmagroei', exists: 'yes' };
+const PG = { key: 'kenniscentruminnovatie', displayName: 'Kenniscentrum Innovatie', url: 'https://alkem.io/kenniscentruminnovatie', exists: 'yes' };
 const access = (level) => ({ app: 'vng', status: 'admitted', level, gated: true, viewerSpaces: [PG] });
 
 const space = (nameId, displayName, over = {}) => ({
@@ -66,8 +66,8 @@ const HISTORY = {
       type: 'access',
       at: '2026-11-12T09:00:00Z',
       actorName: 'Mia Manager',
-      from: { viewers: [{ key: 'programmagroei', displayName: 'Kenniscentrum Innovatie' }], admins: [{ key: 'programmagroei', displayName: 'Kenniscentrum Innovatie' }] },
-      to: { viewers: [{ key: 'programmagroei', displayName: 'Kenniscentrum Innovatie' }, { key: 'innovatiemonitor', displayName: 'Innovatiemonitor' }], admins: [{ key: 'programmagroei', displayName: 'Kenniscentrum Innovatie' }] },
+      from: { viewers: [{ key: 'kenniscentruminnovatie', displayName: 'Kenniscentrum Innovatie' }], admins: [{ key: 'kenniscentruminnovatie', displayName: 'Kenniscentrum Innovatie' }] },
+      to: { viewers: [{ key: 'kenniscentruminnovatie', displayName: 'Kenniscentrum Innovatie' }, { key: 'innovatiemonitor', displayName: 'Innovatiemonitor' }], admins: [{ key: 'kenniscentruminnovatie', displayName: 'Kenniscentrum Innovatie' }] },
     },
     { type: 'classification', at: '2026-11-11T09:00:00Z', actorName: 'Sam', spaceNameId: 'signalen', entryLabel: 'Fase', from: ['Idee'], to: ['Pilot'] },
     { type: 'spaces', revision: 3, kind: 'update', at: '2026-11-10T09:00:00Z', actorName: 'Mia Manager', added: ['signalen'], removed: [], note: null },
@@ -670,7 +670,7 @@ test('access: a manager changes who may view and manage; a lockout is refused wi
   const admins = page.getByTestId('access-edit-admins');
   await admins.getByRole('button', { name: /Kenniscentrum Innovatie (verwijderen)|Remove Kenniscentrum Innovatie/ }).click();
   await expect(page.getByTestId('access-save')).toBeDisabled();
-  await admins.getByRole('textbox').fill('https://alkem.io/programmagroei');
+  await admins.getByRole('textbox').fill('https://alkem.io/kenniscentruminnovatie');
   await admins.getByRole('button', { name: /Toevoegen|^Add$/ }).click();
 
   // The server refuses a lockout: the reason is shown, nothing changes. Nothing can be
@@ -691,8 +691,8 @@ test('access: a manager changes who may view and manage; a lockout is refused wi
   const put = calls.filter((c) => c.key === 'PUT /access').at(-1);
   expect(put.body).toEqual({
     baseRevision: 0,
-    viewers: ['programmagroei', 'innovatiemonitor'],
-    admins: ['https://alkem.io/programmagroei'],
+    viewers: ['kenniscentruminnovatie', 'innovatiemonitor'],
+    admins: ['https://alkem.io/kenniscentruminnovatie'],
   });
   await expect(page.getByTestId('admin-viewer-spaces')).toContainText('Innovatiemonitor');
   await expect(page.getByTestId('access-source')).toContainText(/Wijzigingslog|change log/);

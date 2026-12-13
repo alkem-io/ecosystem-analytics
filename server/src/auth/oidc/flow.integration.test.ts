@@ -5,6 +5,9 @@ import type { Request, Response } from 'express';
 // Mock the OIDC RP library so the flow runs without a real Hydra (discovery,
 // token exchange, and PKCE/JWKS are all stubbed). We assert OUR orchestration:
 // tx lifecycle, state check, session creation + encryption, and redirects.
+// The readiness probe asks the real issuer; here sign-in is simply available.
+vi.mock('./readiness.js', () => ({ signInStatus: async () => ({ available: true }) }));
+
 vi.mock('openid-client', () => {
   let counter = 0;
   return {

@@ -1,20 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useServiceStatus } from '@ea/shared';
 import { login } from '../services/auth.js';
 import { AlkemioLogo } from '../components/AlkemioLogo.js';
 import styles from './LoginPage.module.css';
-
-/** Public environment info shown before sign-in (which Alkemio env we connect to). */
-function useEnvironmentUrl(): string | null {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    fetch('/api/features')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => setUrl(data?.alkemioServerUrl ?? null))
-      .catch(() => setUrl(null));
-  }, []);
-  return url;
-}
 
 /** Derive a friendly environment name from the Alkemio server URL. */
 function deriveEnvironmentName(url: string | null): string | null {
@@ -69,7 +58,11 @@ export default function LoginPage() {
   const [params] = useSearchParams();
   const error = params.get('error');
   const authError = useMemo(() => describeAuthError(error), [error]);
-  const environmentUrl = useEnvironmentUrl();
+  // Asked BEFORE the button is usable: maintenance mode, or Alkemio not accepting sign-ins
+  // from this application, disables it and shows a notice instead of the issuer's error page.
+  const service = useServiceStatus();
+  const environmentUrl = service.alkemioServerUrl;
+  const blocked = !service.loading && (service.maintenance || !service.signInAvailable);
   const environmentName = useMemo(() => deriveEnvironmentName(environmentUrl), [environmentUrl]);
 
   return (
@@ -102,8 +95,23 @@ export default function LoginPage() {
             </>
           )}
 
-          <button className={styles.cta} onClick={() => login('/spaces')}>
-            Sign in with Alkemio
+          {blocked && (
+            <div className={styles.maintenance} role="status" data-testid="login-maintenance">
+              <strong>We are carrying out maintenance</strong>
+              <span>
+                Alkemio has moved to a new version and Ecosystem Analytics is being connected to
+                it. {service.maintenance ? 'The application' : 'Signing in'} is temporarily
+                unavailable. We expect to be back soon.
+              </span>
+            </div>
+          )}
+
+          <button
+            className={styles.cta}
+            disabled={service.loading || blocked}
+            onClick={() => login('/spaces')}
+          >
+            {blocked ? 'Sign-in temporarily unavailable' : 'Sign in with Alkemio'}
           </button>
 
           {environmentUrl && (
