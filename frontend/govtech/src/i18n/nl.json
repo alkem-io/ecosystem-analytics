@@ -18,6 +18,14 @@
     "errorFailed": "Inloggen via Alkemio is niet gelukt. Meestal is dat een tijdelijk probleem met de inlogdienst, niet met je account. Probeer het opnieuw; blijft het gebeuren, neem dan contact op met je Alkemio-beheerder.",
     "poweredBy": "Mogelijk gemaakt door"
   },
+  "maintenance": {
+    "heading": "We zijn bezig met onderhoud",
+    "body": "Alkemio is overgegaan naar een nieuwe versie en deze applicatie wordt daarop aangesloten. Daardoor is ze tijdelijk niet beschikbaar. Je gegevens zijn veilig; er is niets verloren gegaan.",
+    "back": "We verwachten snel weer terug te zijn. Bedankt voor je geduld.",
+    "retry": "Opnieuw proberen",
+    "signInBody": "Alkemio is overgegaan naar een nieuwe versie en deze applicatie wordt daarop aangesloten. Inloggen is daardoor tijdelijk niet mogelijk. We verwachten snel weer terug te zijn.",
+    "signInUnavailable": "Inloggen tijdelijk niet mogelijk"
+  },
   "access": {
     "noAccessTitle": "Je hebt geen toegang",
     "noAccessBody": "Toegang tot deze monitor krijgen leden van de Spaces hieronder op Alkemio. Vraag daar om lid te worden van een ervan en controleer het daarna opnieuw.",

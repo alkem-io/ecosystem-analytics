@@ -44,16 +44,16 @@ describe('getCommunityLeads', () => {
   });
 
   it('reads the Space with the caller’s own SDK', async () => {
-    const SpaceLeads = vi.fn().mockResolvedValue({ data: { lookupByName: { space } } });
-    const sdkFor = vi.fn().mockResolvedValue({ SpaceLeads });
+    const spaceLeads = vi.fn().mockResolvedValue({ data: { lookupByName: { space } } });
+    const sdkFor = vi.fn().mockResolvedValue({ spaceLeads });
     const res = await getCommunityLeads(auth, 'innovatiemonitor', sdkFor);
     expect(sdkFor).toHaveBeenCalledWith(auth);
-    expect(SpaceLeads).toHaveBeenCalledWith({ nameId: 'innovatiemonitor' });
+    expect(spaceLeads).toHaveBeenCalledWith({ nameId: 'innovatiemonitor' });
     expect(res.leads).toHaveLength(3);
   });
 
   it('degrades to "no card" when Alkemio refuses or fails, without throwing', async () => {
-    const sdkFor = vi.fn().mockResolvedValue({ SpaceLeads: vi.fn().mockRejectedValue(new Error('FORBIDDEN')) });
+    const sdkFor = vi.fn().mockResolvedValue({ spaceLeads: vi.fn().mockRejectedValue(new Error('FORBIDDEN')) });
     expect(await getCommunityLeads(auth, 'innovatiemonitor', sdkFor)).toEqual({ space: null, leads: [] });
   });
 });

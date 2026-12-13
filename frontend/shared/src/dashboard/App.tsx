@@ -9,12 +9,14 @@ import {
   useAppConfig,
   useIsCompact,
   useAccessControl,
+  useServiceStatus,
   NoAccessScreen,
   AccessCheckFailedScreen,
   ACCESS_STRINGS_EN,
   type AccessStrings,
 } from '@ea/shared';
 import { LoginScreen } from './components/LoginScreen.js';
+import { MaintenanceScreen } from './components/MaintenanceScreen.js';
 import { LoadingScreen } from './components/LoadingScreen.js';
 import { BrandingHeader } from './components/BrandingHeader.js';
 import { AuthorizationWarning } from './components/AuthorizationWarning.js';
@@ -554,6 +556,7 @@ export default function App() {
   const { t } = useTranslation();
   const [me, setMe] = useState<MeResponse | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready'>('loading');
+  const service = useServiceStatus();
 
   useEffect(() => {
     let active = true;
@@ -570,7 +573,10 @@ export default function App() {
     };
   }, []);
 
-  if (status === 'loading') return <LoadingScreen message={t('states.connecting')} />;
+  // Maintenance mode wins over everything, a still-valid session included: the API answers
+  // 503 throughout, so the dashboard behind it could only show errors.
+  if (service.maintenance) return <MaintenanceScreen />;
+  if (status === 'loading' || service.loading) return <LoadingScreen message={t('states.connecting')} />;
   if (!me) return <LoginScreen />;
   return <AccessGate me={me} />;
 }

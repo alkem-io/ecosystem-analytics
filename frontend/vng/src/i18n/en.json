@@ -23,6 +23,14 @@
     "communityBody": "Not a member yet? The Space on Alkemio has more information and is where you can get involved.",
     "communityCta": "More information and get involved"
   },
+  "maintenance": {
+    "heading": "We are carrying out maintenance",
+    "body": "Alkemio has moved to a new version and this application is being connected to it. It is temporarily unavailable. Your data is safe and nothing has been lost.",
+    "back": "We expect to be back soon. Thank you for your patience.",
+    "retry": "Try again",
+    "signInBody": "Alkemio has moved to a new version and this application is being connected to it. Signing in is temporarily unavailable. We expect to be back soon.",
+    "signInUnavailable": "Sign-in temporarily unavailable"
+  },
   "access": {
     "noAccessTitle": "You do not have access",
     "noAccessBody": "Access to this monitor is granted to members of the Spaces below on Alkemio. Ask to join one of them there, then check again.",

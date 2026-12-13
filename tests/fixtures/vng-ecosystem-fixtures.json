@@ -9,7 +9,7 @@
    "slimme-stad",
    "digitale-inclusie",
    "energie-transitie",
-   "programmagroei"
+   "kenniscentruminnovatie"
   ],
   "nodes": [
    {
@@ -2783,7 +2783,7 @@
     "provinceName": "Gelderland"
    },
    {
-    "id": "space-programmagroei",
+    "id": "space-kenniscentruminnovatie",
     "type": "SPACE_L0",
     "displayName": "Kenniscentrum Innovatie",
     "weight": 1,
@@ -2792,7 +2792,7 @@
     "url": null,
     "location": null,
     "scopeGroups": [],
-    "nameId": "programmagroei",
+    "nameId": "kenniscentruminnovatie",
     "tagline": "Het programma achter het VNG-ecosysteem",
     "parentSpaceId": null,
     "privacyMode": "PUBLIC"
@@ -4159,7 +4159,7 @@
    },
    {
     "sourceId": "org-kci",
-    "targetId": "space-programmagroei",
+    "targetId": "space-kenniscentruminnovatie",
     "type": "LEAD",
     "weight": 1,
     "scopeGroup": null
@@ -6680,6 +6680,6 @@
   "hubNameId": "vng-kenniscentrum",
   "own": null,
   "community": null,
-  "builtIn": "programmagroei"
+  "builtIn": "kenniscentruminnovatie"
  }
 }

@@ -1,10 +1,10 @@
 import type { AuthContext } from '../auth/middleware.js';
 import { createAlkemioSdk, isAlkemioAuthError } from '../graphql/client.js';
-import type { Sdk } from '../graphql/generated/graphql.js';
+import type { Sdk } from '../graphql/sdk.js';
 import { levelFromSets, type AccessLevel, type AccessSets, type GateRef } from './policy.js';
 
 /** The slice of the typed SDK the per-person check uses. */
-export type GateSdk = Pick<Sdk, 'accessGateL0' | 'accessGateL1' | 'accessGateL2'>;
+export type GateSdk = Pick<Sdk, 'spaceMembership'>;
 
 /** The outcome of one check: a level, or "could not verify" (never held, FR-006/FR-007). */
 export type DetermineOutcome = AccessLevel | 'unverified';
@@ -113,20 +113,12 @@ async function checkSpace(
   }
 }
 
-/** Run the query for the gate's depth and return the gate Space node, if visible. */
+/** Ask for the gate Space by its path and return its node, if visible. */
 async function queryGate(sdk: GateSdk, gate: GateRef): Promise<GateNode | null | undefined> {
-  const [space, sub, subsub] = gate.path;
-  switch (gate.path.length) {
-    case 1:
-      return (await sdk.accessGateL0({ space })).data.lookupByName.space;
-    case 2:
-      return (await sdk.accessGateL1({ space, sub })).data.lookupByName.space?.subspaceByNameID;
-    case 3:
-      return (await sdk.accessGateL2({ space, sub, subsub })).data.lookupByName.space
-        ?.subspaceByNameID?.subspaceByNameID;
-    default:
-      throw new Error(`gate depth ${gate.path.length} is not supported`);
+  if (gate.path.length < 1 || gate.path.length > 3) {
+    throw new Error(`gate depth ${gate.path.length} is not supported`);
   }
+  return (await sdk.spaceMembership({ path: gate.path })).data.space;
 }
 
 /** Alkemio's way of saying "you may not see this Space" — not a session problem. */

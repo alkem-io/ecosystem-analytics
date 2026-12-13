@@ -8,7 +8,7 @@
  *     pnpm run test:visual              # this spec runs; otherwise it SKIPS
  *
  * Uses tests/fixtures/vng-ecosystem-fixtures.json, which reproduces the real VIH
- * situation: an orchestrator Space (`programmagroei`) that the hub does NOT list, a role
+ * situation: an orchestrator Space (`kenniscentruminnovatie`) that the hub does NOT list, a role
  * held only on a subspace, one connector and one single-membership organisation.
  *
  * SCOPE: structure only. Organisation POSITIONS come from a relaxation that is
@@ -84,14 +84,14 @@ test('draws one ecosystem with the unlisted orchestrator at its centre', async (
 
   await expect(map(page).locator('[data-ecosystem]')).toHaveCount(1);
 
-  // FR-003 + the planning addendum: `programmagroei` is NOT in the hub's list and is
+  // FR-003 + the planning addendum: `kenniscentruminnovatie` is NOT in the hub's list and is
   // still the centre of the picture.
-  expect(LISTED).not.toContain('programmagroei');
-  await expect(map(page).locator('[data-role="orchestrator"][data-space="programmagroei"]')).toHaveCount(1);
+  expect(LISTED).not.toContain('kenniscentruminnovatie');
+  await expect(map(page).locator('[data-role="orchestrator"][data-space="kenniscentruminnovatie"]')).toHaveCount(1);
 
   // Every listed space is an initiative, and the orchestrator is not among them.
   await expect(map(page).locator('[data-role="initiative"]')).toHaveCount(LISTED.length);
-  await expect(map(page).locator('[data-role="initiative"][data-space="programmagroei"]')).toHaveCount(0);
+  await expect(map(page).locator('[data-role="initiative"][data-space="kenniscentruminnovatie"]')).toHaveCount(0);
 
   // FR-016: one part-of line per initiative, always drawn.
   await expect(map(page).locator('[data-edge="partOf"]')).toHaveCount(LISTED.length);
@@ -176,7 +176,7 @@ test('the orchestrator control is preset from the built-in default and says so',
   await boot(page);
   await map(page).locator('[data-ecosystem]').first().waitFor({ timeout: 10_000 });
 
-  await expect(page.getByTestId('ecosystem-orchestrator-select')).toHaveValue('programmagroei');
+  await expect(page.getByTestId('ecosystem-orchestrator-select')).toHaveValue('kenniscentruminnovatie');
   await expect(page.getByTestId('ecosystem-orchestrator-source')).toHaveText(/standaard/i);
   // Nothing to revert to yet.
   await expect(page.getByTestId('ecosystem-orchestrator-reset')).toHaveCount(0);
@@ -206,7 +206,7 @@ test('choosing a different space re-centres the map in under a second and saves 
   expect(Date.now() - started).toBeLessThan(1_000);
 
   // The former orchestrator takes its place among the initiatives.
-  await expect(map(page).locator('[data-role="initiative"][data-space="programmagroei"]')).toHaveCount(1);
+  await expect(map(page).locator('[data-role="initiative"][data-space="kenniscentruminnovatie"]')).toHaveCount(1);
   await expect(map(page).locator('[data-role="initiative"]')).toHaveCount(LISTED.length);
 
   expect(puts).toEqual([{ spaceNameId: 'signalen' }]);
@@ -228,7 +228,7 @@ test('reset withdraws the choice and returns to the preset', async ({ page }) =>
 
   await page.getByTestId('ecosystem-orchestrator-reset').click();
 
-  await expect(map(page).locator('[data-role="orchestrator"][data-space="programmagroei"]')).toHaveCount(1);
+  await expect(map(page).locator('[data-role="orchestrator"][data-space="kenniscentruminnovatie"]')).toHaveCount(1);
   expect(stored).toBeNull();
   await expect(page.getByTestId('ecosystem-orchestrator-source')).toHaveText(/standaard/i);
 });
@@ -281,7 +281,7 @@ test('clicking an initiative opens the space details tab, and coming back keeps 
   // FR-025: the filter survived the round trip, and so did the orchestrator.
   await expect(page.getByTestId('ecosystem-filter-multi')).toBeChecked();
   await expect(page.getByTestId('ecosystem-filter-hidden')).toBeVisible();
-  await expect(map(page).locator('[data-role="orchestrator"][data-space="programmagroei"]')).toHaveCount(1);
+  await expect(map(page).locator('[data-role="orchestrator"][data-space="kenniscentruminnovatie"]')).toHaveCount(1);
 });
 
 test('clicking a gemeente organisation opens the city tab', async ({ page }) => {

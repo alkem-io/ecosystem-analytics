@@ -6,7 +6,7 @@
  */
 process.env.DB_PATH = ':memory:';
 process.env.EXPLORER_ACCESS_GATE = 'none';
-process.env.VNG_ACCESS_GATE = 'programmagroei/landelijkinnovatiemonitor';
+process.env.VNG_ACCESS_GATE = 'kenniscentruminnovatie/landelijkinnovatiemonitor';
 process.env.GOVTECH_ACCESS_GATE = 'none';
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from 'vitest';
 import type { AddressInfo } from 'node:net';

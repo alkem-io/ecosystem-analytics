@@ -1,32 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ArrowUpRight, Loader2, LogIn, Users } from 'lucide-react';
-import { AccessSpaceList, cn, login, useAppConfig } from '@ea/shared';
+import { ArrowUpRight, Loader2, LogIn, Users, Wrench } from 'lucide-react';
+import { AccessSpaceList, cn, login, useAppConfig, useServiceStatus } from '@ea/shared';
 
 // Full Alkemio logo (symbol + wordmark), bundled as an asset and shown small in the
 // login footer to indicate the sign-in identity provider.
 const alkemioLogoUrl = new URL('../assets/alkemio-logo.svg', import.meta.url).href;
-
-interface EnvInfo {
-  url: string | null;
-  loading: boolean;
-}
-
-/** Public environment info shown before sign-in (which Alkemio env we connect to). */
-function useEnvironment(): EnvInfo {
-  const [info, setInfo] = useState<EnvInfo>({ url: null, loading: true });
-  useEffect(() => {
-    let active = true;
-    fetch('/api/features')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => active && setInfo({ url: data?.alkemioServerUrl ?? null, loading: false }))
-      .catch(() => active && setInfo({ url: null, loading: false }));
-    return () => {
-      active = false;
-    };
-  }, []);
-  return info;
-}
 
 function deriveEnvironmentName(url: string | null): string | null {
   if (!url) return null;
@@ -81,7 +60,12 @@ function useAuthError(): string | null {
 export function LoginScreen() {
   const { t } = useTranslation();
   const { Logo, prototypeInfoUrl: communityUrl } = useAppConfig();
-  const { url, loading } = useEnvironment();
+  // Asked BEFORE the button is usable: is sign-in possible at all? While Alkemio does not
+  // accept sign-ins from this application the button stays disabled and a notice says why,
+  // instead of sending the person to the issuer's bare error page.
+  const service = useServiceStatus();
+  const { alkemioServerUrl: url, loading } = service;
+  const signInBlocked = !loading && !service.signInAvailable;
   const name = useMemo(() => deriveEnvironmentName(url), [url]);
   const authError = useAuthError();
   const access = useAccessSpaces();
@@ -202,13 +186,41 @@ export function LoginScreen() {
           </div>
         )}
 
+        {/* Sign-in is not possible right now: say so, and keep the button disabled. */}
+        {signInBlocked && (
+          <div
+            role="status"
+            data-testid="login-maintenance"
+            className="mb-6 flex items-start gap-3 rounded-xl border-2 border-amber-400/60 bg-amber-50 px-5 py-4 text-left"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-500 text-white">
+              <Wrench className="h-[18px] w-[18px]" aria-hidden />
+            </span>
+            <div className="min-w-0">
+              <p className="text-base font-semibold leading-snug text-amber-950">
+                {t('maintenance.heading', { defaultValue: 'We are carrying out maintenance' })}
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-amber-900">
+                {t('maintenance.signInBody', {
+                  defaultValue:
+                    'Alkemio has moved to a new version and this application is being connected to it. ' +
+                    'Signing in is temporarily unavailable. We expect to be back soon.',
+                })}
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Prompt + CTA */}
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {t('login.prompt', { defaultValue: 'Sign in with your Alkemio account to continue.' })}
-        </p>
+        {!signInBlocked && (
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {t('login.prompt', { defaultValue: 'Sign in with your Alkemio account to continue.' })}
+          </p>
+        )}
         <button
           type="button"
-          disabled={redirecting}
+          data-testid="login-cta"
+          disabled={redirecting || loading || signInBlocked}
           onClick={() => {
             setRedirecting(true);
             login(window.location.origin + '/');
@@ -219,7 +231,9 @@ export function LoginScreen() {
             'shadow-md shadow-primary/25 ring-1 ring-inset ring-white/10',
             'transition-all hover:bg-primary-hover hover:shadow-lg hover:shadow-primary/30 active:translate-y-px',
             'focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
-            'disabled:cursor-wait disabled:opacity-80',
+            signInBlocked
+              ? 'disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none'
+              : 'disabled:cursor-wait disabled:opacity-80',
           )}
         >
           {redirecting ? (
@@ -229,7 +243,9 @@ export function LoginScreen() {
           )}
           {redirecting
             ? t('states.redirecting', { defaultValue: 'Redirecting to Alkemio…' })
-            : t('login.cta', { defaultValue: 'Sign in' })}
+            : signInBlocked
+              ? t('maintenance.signInUnavailable', { defaultValue: 'Sign-in temporarily unavailable' })
+              : t('login.cta', { defaultValue: 'Sign in' })}
         </button>
 
         {/* Apps without a community Space (feature 027): the Spaces that grant access. An

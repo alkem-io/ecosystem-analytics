@@ -10,7 +10,7 @@ and never re-implement the rule (FR-018a). Specs, plans and contracts are in
 
 | Term | Meaning |
 |---|---|
-| **Gate Space** (`GateRef`) | 1–3 nameIDs from an L0 Space down, e.g. `programmagroei/landelijkinnovatiemonitor` |
+| **Gate Space** (`GateRef`) | 1–3 nameIDs from an L0 Space down, e.g. `kenniscentruminnovatie/landelijkinnovatiemonitor` |
 | **Sets** (`AccessSets`) | `viewers` (non-empty) and `admins` (may be empty) per application, plus `setKey` = `v:<sorted viewer keys>\|a:<sorted admin keys>` |
 | **Level** (`AccessLevel`) | `none` < `read` < `manage`, from the person's `community.roleSet.myRoles` per Space (`levelFromSets`): `ADMIN` on any admin Space → manage (even without `MEMBER`); else `MEMBER` on any viewer Space → read; else none. `LEAD` never admits, nor does `ADMIN` on a viewer-only Space |
 | **Policy** (`AccessPolicy`) | what a consumer requires: `{ app, gate: null }` (ungated) or `{ app, gate: AccessSets, required: 'read' \| 'manage' }` |
@@ -38,7 +38,7 @@ optionally lists the admin Spaces (empty: nobody can manage). `<app>_display_nam
 first viewer Space for the screens when the probe cannot, `<app>_display_names` the others by
 position. Start-up **stops** on a missing or empty viewer value, an unparseable item, a Space
 listed twice within a set, or an admin set on an app that is `none`; nothing is ever ungated
-by accident. Production: `vng` viewers and admins are both `programmagroei,innovatiemonitor`.
+by accident. Production: `vng` viewers and admins are both `kenniscentruminnovatie,innovatiemonitor`.
 
 **Managers can change the sets** in the admin area's "Toegang" tab (`PUT /api/vng/admin/access`,
 `admin/access-settings-service.ts`). The sets in force come from `effective-sets.ts`: a stored
@@ -103,6 +103,6 @@ be bounced round the sign-in loop.
 
 Alkemio grants the `READ` **privilege** on a public Space to everyone, so a privilege check
 would admit every signed-in person while the gate is public. The production gate
-`programmagroei` **is** public. A **role** (`MEMBER`, `ADMIN`) is
+`kenniscentruminnovatie` **is** public. A **role** (`MEMBER`, `ADMIN`) is
 held only by the people actually given it, so the gate works whatever the Space's
 visibility (research R4).

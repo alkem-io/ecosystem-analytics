@@ -74,6 +74,7 @@ export {
   type AccessStrings,
 } from './access/AccessScreens.js';
 export { useAccessControl, type AccessControl } from './access/useAccessControl.js';
+export { useServiceStatus, type ServiceStatus } from './maintenance/useMaintenance.js';
 
 // Per-app configuration primitive + the shared dashboard application shell.
 // Each wrapper app (VNG, GovTech) supplies an AppConfig and renders DashboardApp.

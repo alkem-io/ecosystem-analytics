@@ -207,13 +207,13 @@ describe('withoutContextSpaces (feature 027: the orchestrator is drawn, never co
   it('drops a context L0 Space, its subspaces and their edges; keeps the rest', () => {
     const ds = dataset(false);
     ds.nodes.push(
-      node({ id: 'kci', type: NodeType.SPACE_L0, displayName: 'Kenniscentrum Innovatie', nameId: 'programmagroei' }),
+      node({ id: 'kci', type: NodeType.SPACE_L0, displayName: 'Kenniscentrum Innovatie', nameId: 'kenniscentruminnovatie' }),
       node({ id: 'kci-sub', type: NodeType.SPACE_L1, displayName: 'Deel', parentSpaceId: 'kci' }),
     );
     ds.edges.push(edge('kci', 'gem-1', EdgeType.LEAD), edge('kci-sub', 'gem-1', EdgeType.MEMBER));
-    ds.spaces.push('programmagroei');
+    ds.spaces.push('kenniscentruminnovatie');
 
-    const counted = withoutContextSpaces(ds, new Set(['programmagroei']));
+    const counted = withoutContextSpaces(ds, new Set(['kenniscentruminnovatie']));
     expect(counted.nodes.map((n) => n.id)).toEqual(['space-a', 'space-b', 'gem-1']);
     expect(counted.edges.map((e) => e.sourceId)).toEqual(['space-a']);
     expect(counted.spaces).toEqual(['space-a', 'space-b']);

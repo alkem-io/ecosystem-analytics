@@ -13,7 +13,7 @@ const logger = getLogger();
  * tab — which is precisely what "data MUST NOT leak across users" forbids. So the route
  * asks this question, with the CALLER's own token, before it puts a nameID in a response.
  *
- * `SpaceAboutOnlyByName` is the right probe: it is the READ_ABOUT-safe lookup the
+ * `spaceFaceByHandle` is the right probe: it is the READ_ABOUT-safe lookup the
  * dashboards already use for partially-visible Spaces, so "readable" here means the same
  * thing it means everywhere else in the app. A thrown error is not readable — never a
  * 500: a failed probe must cost the viewer a preset, not the whole tab.
@@ -37,7 +37,7 @@ export async function canReadSpace(auth: AuthContext, spaceNameId: string): Prom
   let readable = false;
   try {
     const sdk = await createAlkemioSdk(auth);
-    const res = await sdk.SpaceAboutOnlyByName({ nameId: spaceNameId });
+    const res = await sdk.spaceFaceByHandle({ nameId: spaceNameId });
     readable = Boolean(res.data?.lookupByName?.space?.id);
   } catch {
     // Not readable, not reachable, or not there — all the same answer here. No detail is

@@ -55,7 +55,7 @@ async function call(
 describe('nameID guard', () => {
   it('accepts Alkemio nameIDs', () => {
     expect(isValidNameId('vih-test')).toBe(true);
-    expect(isValidNameId('programmagroei')).toBe(true);
+    expect(isValidNameId('kenniscentruminnovatie')).toBe(true);
   });
 
   it('rejects anything that is not one', () => {
@@ -84,7 +84,7 @@ describe('GET /orchestrator/:hubNameId', () => {
       hubNameId: HUB,
       own: null,
       community: null,
-      builtIn: 'programmagroei',
+      builtIn: 'kenniscentruminnovatie',
     });
   });
 
@@ -140,7 +140,7 @@ describe('the community preset is filtered for readability', () => {
     expect(body.community).toBeNull();
     expect(JSON.stringify(body)).not.toContain('geheim');
     // …and the viewer still gets a usable preset from the built-in table.
-    expect(body.builtIn).toBe('programmagroei');
+    expect(body.builtIn).toBe('kenniscentruminnovatie');
   });
 });
 
@@ -154,8 +154,8 @@ describe('PUT /orchestrator/:hubNameId', () => {
 
   it('replaces an earlier choice rather than adding one', async () => {
     await call('put', HUB, { body: { spaceNameId: 'signalen' } });
-    await call('put', HUB, { body: { spaceNameId: 'programmagroei' } });
-    expect((await call('get', HUB)).body.own).toBe('programmagroei');
+    await call('put', HUB, { body: { spaceNameId: 'kenniscentruminnovatie' } });
+    expect((await call('get', HUB)).body.own).toBe('kenniscentruminnovatie');
   });
 
   it('400s on a missing or malformed spaceNameId', async () => {
@@ -184,8 +184,8 @@ describe('DELETE /orchestrator/:hubNameId', () => {
 
 describe('built-in table', () => {
   it('maps both VIH representations to the Kenniscentrum Innovatie space', () => {
-    expect(BUILT_IN_ORCHESTRATORS['vih-test']).toBe('programmagroei');
-    expect(BUILT_IN_ORCHESTRATORS.vih).toBe('programmagroei');
+    expect(BUILT_IN_ORCHESTRATORS['vih-test']).toBe('kenniscentruminnovatie');
+    expect(BUILT_IN_ORCHESTRATORS.vih).toBe('kenniscentruminnovatie');
   });
 
   it('deliberately leaves the acceptance hub out, so it resolves by community/guess', () => {

@@ -7,7 +7,7 @@ import { purgeExpired } from '../cache/cache-service.js';
 
 beforeEach(() => initDatabase());
 
-const KEY = 'programmagroei/landelijkinnovatiemonitor';
+const KEY = 'kenniscentruminnovatie/landelijkinnovatiemonitor';
 
 function session(sessionId: string, over: Partial<SessionRecord> = {}): SessionRecord {
   const now = Date.now();

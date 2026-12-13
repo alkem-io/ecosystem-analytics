@@ -97,7 +97,7 @@ function pathFromUrl(value: string): string[] {
   return path;
 }
 
-/** The Alkemio URL path of a gate, e.g. `/programmagroei/challenges/landelijkinnovatiemonitor`. */
+/** The Alkemio URL path of a gate, e.g. `/kenniscentruminnovatie/challenges/landelijkinnovatiemonitor`. */
 export function gateUrlPath(gate: GateRef): string {
   return gate.path
     .map((segment, i) => (i === 0 ? `/${segment}` : `/${LEVEL_MARKERS[i - 1]}/${segment}`))
