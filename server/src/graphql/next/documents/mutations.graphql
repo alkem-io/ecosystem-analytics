@@ -39,8 +39,10 @@ mutation NextUpdateClassification($id: UUID!, $selected: [UUID!]) {
     id
     classifications {
       id
+      label
       selected {
         id
+        value
       }
     }
   }

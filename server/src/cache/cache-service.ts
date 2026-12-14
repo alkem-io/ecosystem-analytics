@@ -178,7 +178,7 @@ export function invalidateGdCacheForAllUsers(): number {
  * Bump this and add a numbered step below whenever a deployment needs a one-time,
  * cache-wide action to run exactly once per environment DB.
  */
-const CACHE_MAINTENANCE_VERSION = 6;
+const CACHE_MAINTENANCE_VERSION = 7;
 
 /**
  * Deployment-scoped, run-once cache maintenance. SQLite's `user_version` is used
@@ -222,22 +222,16 @@ export function runDeploymentCacheMaintenance(): {
     // still carry activity and lack nothing visible, but the reverse — an old GD row
     // without callouts — would drop the GD segment from the counts. Same sweep: every
     // dataset row goes, the GEO row stays.
-    if (current < 4) {
+    // v5 / v6 cleared only the GD row (initiatives from subspaces first; each initiative's
+    // source on its nodes). Both are covered by the v7 sweep below.
+    // v7 (Go server API): the Go server gives every Space its own ids for the values of a
+    // classification, so the adapter now serves value ids derived from the value's text.
+    // Rows cached before this hold per-Space ids, which chart every Space's "Cloud" as a
+    // category of its own. Same sweep as v2–v4: every dataset row goes, the GEO row stays.
+    if (current < 7) {
       classificationRowsCleared = db
         .prepare('DELETE FROM cache_entries WHERE space_id != ?')
         .run(GEO_CACHE_SPACE_ID).changes;
-    }
-    // v5: GemeenteDelers initiatives now come from the GD space's SUBSPACES first, with a
-    // post dropped wherever a subspace supersedes it. A pre-change GD row holds posts
-    // only — it would keep reporting a migrated initiative from its post, uncategorised
-    // by its new Classifications, for up to the 168h TTL. Only the GD row goes: nothing
-    // else in the cache depends on where the initiatives came from. A DB below v4 has just
-    // lost its GD row to the v4 sweep above, so only a v4 DB needs this step.
-    // v6: the GD row gained each initiative's source (subspace / post) on its nodes and
-    // the subspace/post reconciliation, which the browser-console load summary reads. A
-    // v5 row has neither, so it would log no sources for up to the 168h TTL. Same step.
-    if (current === 4 || current === 5) {
-      gdRowsCleared = invalidateGdCacheForAllUsers();
     }
     db.pragma(`user_version = ${CACHE_MAINTENANCE_VERSION}`);
   }

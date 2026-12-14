@@ -48,6 +48,7 @@ that no longer validates fails codegen.
 | tagsets | `tags` / `skills` / `keywords` | rebuilt as `default` / `skills` / `keywords` tagsets |
 | classification `cardinality`, `displayLabel` | `settings.selection`, `label` | mapped; values sorted by `sortOrder` |
 | `space.subspaces` | `spaces(filter: { parent })` — the `subspaces` field on Space is always an empty list (verified on acc and dev, 2026-12-13) | one paged read per Space |
+| `ClassificationValue.id` (same in every Space) | a key from the classification label + value text — the Go server gives each Space its own `Choice` ids (verified on production, 2026-12-14); the write maps the key back to the entry's own id | none |
 | `activityFeedGrouped(spaceIds, limit)` | `spaceActivity(space)` per Space, 100 per page | paged per Space; kinds mapped to the legacy type names |
 | `platform.library.innovationHubs` | `library(filter: INNOVATION_HUB)` | nameID = the handle in `/hub/<handle>` |
 | account by id, `license.entitlements`, `CREATE_SPACE` | `Space.host.account { entitlements, canCreate }` | the account is remembered from the host read; `canCreate(space)` answers both checks |

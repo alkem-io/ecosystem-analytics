@@ -3083,7 +3083,7 @@ export type NextUpdateClassificationMutationVariables = Exact<{
 }>;
 
 
-export type NextUpdateClassificationMutation = { updateClassification: { id: string, classifications?: Array<{ id: string, selected: Array<{ id: string }> }> | null } };
+export type NextUpdateClassificationMutation = { updateClassification: { id: string, classifications?: Array<{ id: string, label: string, selected: Array<{ id: string, value: string }> }> | null } };
 
 export type NextResolveIdQueryVariables = Exact<{
   url: Scalars['String']['input'];
