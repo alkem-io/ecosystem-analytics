@@ -111,4 +111,22 @@ describe('summariseGdSubgraph', () => {
     expect(sub.classificationEntries).toBeDefined();
     expect(sub.ndsCategories).toBeUndefined();
   });
+
+  // A subspace shows its classifications only to someone who may read its content. A
+  // manager who reads none of them still gets the posts classified, from the vocabulary
+  // of the Included Spaces.
+  it('classifies posts from the Included Spaces\' vocabulary when no subspace carries one', () => {
+    const sub = initiative('sub', 'subspace') as GraphNode;
+    const post = { ...initiative('post', 'post'), tags: { default: ['data', 'Wonen en Ruimte', '2022'] } } as GraphNode;
+    const designations = { nds: 'NDS-prioriteit', vng2030: 'VNG 2030 thema' };
+    const without = summariseGdSubgraph(subgraph([sub, post]), { readAt: 1, expiresAt: 2 }, space, designations);
+    expect(without.initiatives.find((i) => i.nameId === 'post')).toMatchObject({ nds: [], vng2030: [] });
+    const out = summariseGdSubgraph(subgraph([sub, post]), { readAt: 1, expiresAt: 2 }, space, designations, {
+      nds: [{ key: 'cv:nds/data', label: 'Data' }],
+      vng2030: [{ key: 'cv:vng/wonen', label: 'Wonen en Ruimte' }],
+    });
+    const byId = Object.fromEntries(out.initiatives.map((i) => [i.nameId, i]));
+    expect(byId.post).toMatchObject({ nds: ['Data'], vng2030: ['Wonen en Ruimte'] });
+    expect(byId.sub).toMatchObject({ nds: [], vng2030: [] });
+  });
 });
