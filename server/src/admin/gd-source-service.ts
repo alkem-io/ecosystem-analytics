@@ -9,11 +9,19 @@ import {
   resolveDesignated,
   unionVocabularies,
   vocabularyOf,
+  type Vocabulary,
 } from '../transform/classifications.js';
+import { getIncludedNameIds } from '../settings/store.js';
+import { adminSdkFor, lookupSpaceByName, mapLimit } from './space-lookup.js';
 import { resolveInitiativeCategories } from '../transform/initiatives.js';
 import type { VngConfig } from '../config.js';
 
 type Designations = Pick<VngConfig['classifications'], 'nds' | 'vng2030'>;
+/** Vocabularies from outside the GD Space: those of the Included Spaces. */
+export interface SharedVocabularies {
+  nds: Vocabulary;
+  vng2030: Vocabulary;
+}
 
 /**
  * The initiatives of a GD subgraph with their NDS / VNG-2030 labels resolved. The cached
@@ -21,18 +29,32 @@ type Designations = Pick<VngConfig['classifications'], 'nds' | 'vng2030'>;
  * dashboard resolves them when it merges the layer in (`resolveInitiativeCategories`).
  * The admin area reads the row directly, so it must run the same step, or every
  * initiative shows as unclassified. Vocabularies come from the GD subspaces' own
- * classifications (the same template as the Groei Spaces); posts are matched against
- * their labels. Works on copies: the subgraph object is left as it was.
+ * classifications (the same template as the Groei Spaces), then those of the Included
+ * Spaces (`shared`); posts are matched against their labels. The Included Spaces matter
+ * because a subspace shows its classifications only to someone who may read its content:
+ * a manager who is no member of any GD subspace gets no vocabulary from them at all, and
+ * every post would then read as unclassified — which the dashboard, matching against the
+ * Spaces' vocabulary, does not say. Works on copies: the subgraph object is left as it was.
  */
-function categorisedInitiatives(nodes: GraphNode[], designations: Designations): GraphNode[] {
+function categorisedInitiatives(
+  nodes: GraphNode[],
+  designations: Designations,
+  shared?: SharedVocabularies,
+): GraphNode[] {
   const initiatives = nodes.filter((n) => n.type === NodeType.INITIATIVE).map((n) => ({ ...n }));
-  const vocabulary = (designation: Designations['nds']) =>
-    unionVocabularies(
-      initiatives
+  const vocabulary = (designation: Designations['nds'], extra: Vocabulary = []) =>
+    unionVocabularies([
+      ...initiatives
         .filter((n) => n.classificationEntries?.length)
         .map((n) => vocabularyOf(resolveDesignated(n.classificationEntries!, designation))),
-    );
-  resolveInitiativeCategories(initiatives, vocabulary(designations.nds), vocabulary(designations.vng2030), designations);
+      extra,
+    ]);
+  resolveInitiativeCategories(
+    initiatives,
+    vocabulary(designations.nds, shared?.nds),
+    vocabulary(designations.vng2030, shared?.vng2030),
+    designations,
+  );
   return initiatives;
 }
 
@@ -48,12 +70,13 @@ export function summariseGdSubgraph(
   age: { readAt: number | null; expiresAt: number | null },
   space: GdSourceSummaryView['space'],
   designations: Designations = loadConfig().dashboards.vng.classifications,
+  shared?: SharedVocabularies,
 ): GdSourceSummaryView {
   const initiatives: GdSourceSummaryView['initiatives'] = [];
   let viaSubspaces = 0;
   let viaPosts = 0;
   let unknown = 0;
-  for (const node of categorisedInitiatives(subgraph.nodes, designations)) {
+  for (const node of categorisedInitiatives(subgraph.nodes, designations, shared)) {
     const nameId = node.nameId ?? node.id;
     if (node.initiativeSource === 'subspace') viaSubspaces += 1;
     else if (node.initiativeSource === 'post') viaPosts += 1;
@@ -112,14 +135,48 @@ const unavailable = (
   migrationComplete: false,
 });
 
+/**
+ * The NDS / VNG-2030 vocabularies of the Included Spaces, read with the manager's token.
+ * Best effort: a Space that cannot be read contributes nothing, and a failure of the whole
+ * read leaves the GD summary with the subspaces' own vocabulary only.
+ */
+async function includedSpaceVocabularies(auth: AuthContext, designations: Designations): Promise<SharedVocabularies> {
+  const nds: Vocabulary[] = [];
+  const vng2030: Vocabulary[] = [];
+  try {
+    const sdk = await adminSdkFor(auth);
+    const found = await mapLimit(getIncludedNameIds(), 5, async (nameId) => {
+      try {
+        return await lookupSpaceByName(sdk, nameId);
+      } catch (err) {
+        if (isAlkemioAuthError(err)) throw err;
+        return null;
+      }
+    });
+    for (const hit of found) {
+      if (hit?.status !== 'ok') continue;
+      nds.push(vocabularyOf(resolveDesignated(hit.space.classifications, designations.nds)));
+      vng2030.push(vocabularyOf(resolveDesignated(hit.space.classifications, designations.vng2030)));
+    }
+  } catch (err) {
+    if (isAlkemioAuthError(err)) throw err;
+    getLogger().warn(`GD source: Included Spaces' vocabularies unavailable: ${(err as Error).message ?? ''}`, { context: 'Admin' });
+  }
+  return { nds: unionVocabularies(nds), vng2030: unionVocabularies(vng2030) };
+}
+
 /** `GET /api/vng/admin/gd-source` (contracts/api-admin.md §7). */
 export async function buildGdSourceSummary(auth: AuthContext): Promise<GdSourceSummaryView> {
   const config = loadConfig();
   const nameId = config.vng.gemeentedelersSpaceNameId;
   const space = { displayName: nameId, url: `${config.alkemioServerUrl.replace(/\/+$/, '')}/${nameId}` };
   try {
-    const { subgraph, readAt, expiresAt } = await loadGdSubgraphForAdmin(auth);
-    return summariseGdSubgraph(subgraph, { readAt, expiresAt }, space);
+    const designations = config.dashboards.vng.classifications;
+    const [{ subgraph, readAt, expiresAt }, shared] = await Promise.all([
+      loadGdSubgraphForAdmin(auth),
+      includedSpaceVocabularies(auth, designations),
+    ]);
+    return summariseGdSubgraph(subgraph, { readAt, expiresAt }, space, designations, shared);
   } catch (err) {
     if (isAlkemioAuthError(err)) throw err;
     const message = (err as Error).message ?? '';

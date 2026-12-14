@@ -502,6 +502,46 @@ export function InitiativesTab() {
       </div>
     );
 
+  // Themes in the wide table: free-text tags, often five or more, which used to stretch
+  // the column across half the screen. One line of fixed width, cut off with an ellipsis;
+  // the full list is in the hover (and reachable by keyboard: the cell takes focus).
+  const themeChips = (values: string[]) =>
+    values.length === 0 ? (
+      <span className="text-muted-foreground">—</span>
+    ) : (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <div
+            tabIndex={0}
+            data-testid="themes-cell"
+            aria-label={values.join(', ')}
+            className="w-56 cursor-default truncate rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {values.map((v) => (
+              <span
+                key={v}
+                className="mr-1 inline-block rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-foreground"
+              >
+                {v}
+              </span>
+            ))}
+          </div>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" align="start" className="max-w-sm">
+          <div className="flex flex-wrap gap-1">
+            {values.map((v) => (
+              <span
+                key={v}
+                className="inline-flex items-center rounded-full border border-border bg-muted px-2 py-0.5 text-xs text-foreground"
+              >
+                {v}
+              </span>
+            ))}
+          </div>
+        </TooltipContent>
+      </Tooltip>
+    );
+
   // One level of an ordered vocabulary (phase / TRL) as a single chip, or a dash.
   const level = (value: NodePhase | null) =>
     value == null ? (
@@ -717,7 +757,7 @@ export function InitiativesTab() {
                   <th className="px-3 py-2.5">
                     {headerBtn('nds', t('initiativesTab.colNds'))}
                   </th>
-                  <th className="px-3 py-2.5">
+                  <th className="w-60 px-3 py-2.5">
                     {headerBtn('themes', t('initiativesTab.colThemes'))}
                   </th>
                   <th className="w-28 px-3 py-2.5">
@@ -793,7 +833,7 @@ export function InitiativesTab() {
                     <td className="px-3 py-2.5">
                       {chips(r.nds, (v) => v)}
                     </td>
-                    <td className="px-3 py-2.5">{chips(r.themes)}</td>
+                    <td className="px-3 py-2.5">{themeChips(r.themes)}</td>
                     <td className="px-3 py-2.5">{level(r.phase)}</td>
                     <td className="px-3 py-2.5">{level(r.trl)}</td>
                     <td className="px-3 py-2.5">
