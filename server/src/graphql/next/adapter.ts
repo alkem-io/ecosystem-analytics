@@ -116,10 +116,33 @@ function location(raw: unknown) {
 
 type Facet = { name: string; value?: unknown };
 
+/**
+ * Classification value ids. The Go server gives every Space its OWN ids for the values of
+ * a classification (each Space's "Cloud" is a different Choice), while the BFF's contract
+ * is that a value id is the same in every Space — the dashboards count on it. So the id
+ * served inward is derived from the classification's label and the value's text, and the
+ * Go server's own id is remembered per entry for the write (`updateClassification`).
+ */
+const keyText = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase();
+const valueKey = (label: string, value: string) => `cv:${keyText(label)}/${keyText(value)}`;
+/** entry id → (value key → the Go server's Choice id). Filled on every read of an entry. */
+const choiceIds = new Map<string, Map<string, string>>();
+const CHOICE_ENTRIES_MAX = 5000;
+
 /** Map a classification the Go server serves onto the legacy entry. */
 function classification(c: Next.NextClassificationFragment) {
   const settings = (c.settings ?? {}) as { selection?: unknown; visible?: unknown; order?: unknown };
-  const values = [...c.values].sort((a, b) => a.sortOrder - b.sortOrder).map((v) => ({ id: v.id, label: v.value }));
+  const sorted = [...c.values].sort((a, b) => a.sortOrder - b.sortOrder);
+  const real = new Map<string, string>();
+  for (const v of sorted) if (!real.has(valueKey(c.label, v.value))) real.set(valueKey(c.label, v.value), v.id);
+  choiceIds.delete(c.id);
+  choiceIds.set(c.id, real);
+  if (choiceIds.size > CHOICE_ENTRIES_MAX) choiceIds.delete(choiceIds.keys().next().value as string);
+  const values = [...real.keys()].map((key) => ({
+    id: key,
+    label: sorted.find((v) => valueKey(c.label, v.value) === key)!.value,
+  }));
+  const selected = c.selected.map((v) => ({ id: valueKey(c.label, v.value), label: v.value }));
   return {
     id: c.id,
     displayLabel: c.label,
@@ -127,8 +150,8 @@ function classification(c: Next.NextClassificationFragment) {
     display: settings.visible !== false,
     sortOrder: typeof settings.order === 'number' ? settings.order : 0,
     values,
-    selectedValues: c.selected.map((v) => ({ id: v.id, label: v.value })),
-    selectedValueIDs: c.selected.map((v) => v.id),
+    selectedValues: selected,
+    selectedValueIDs: selected.map((v) => v.id),
   };
 }
 
@@ -591,11 +614,22 @@ export function adapt(rawNext: NextSdk, options: AdapterOptions) {
       return ok({ search: { spaceResults: { results } } });
     },
     async updateClassification({ entryId, selectedValueIDs }: { entryId: string; selectedValueIDs: string | string[] }) {
-      const selected = Array.isArray(selectedValueIDs) ? selectedValueIDs : [selectedValueIDs];
+      const keys = Array.isArray(selectedValueIDs) ? selectedValueIDs : [selectedValueIDs];
+      // The services hold value KEYS (see `valueKey`); the Go server wants this entry's own
+      // Choice ids, known from the last read of the entry.
+      const real = choiceIds.get(entryId);
+      const selected = keys.map((key) => {
+        const id = real?.get(key);
+        if (!id) throw new Error(`updateClassification: value "${key}" is not known for entry ${entryId}; read the Space first`);
+        return id;
+      });
       const { data } = await next.NextUpdateClassification({ id: entryId, selected });
       const entry = (data.updateClassification.classifications ?? []).find((c) => c.id === entryId);
       return ok({
-        updateClassificationEntrySelection: { id: entryId, selectedValueIDs: entry ? entry.selected.map((v) => v.id) : selected },
+        updateClassificationEntrySelection: {
+          id: entryId,
+          selectedValueIDs: entry ? entry.selected.map((v) => valueKey(entry.label, v.value)) : keys,
+        },
       });
     },
 

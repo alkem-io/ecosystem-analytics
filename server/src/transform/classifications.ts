@@ -13,7 +13,11 @@
  *   `ClassificationValue.id` — "Stable identifier — aggregation key. Copied verbatim
  *   into every snapshot; never re-derived on rename." So ids (never labels) key every
  *   count, and ids are comparable ACROSS Spaces. `ClassificationEntry.id`, by contrast,
- *   is the per-Space instance and is NOT comparable across Spaces.
+ *   is the per-Space instance and is NOT comparable across Spaces. (That was the legacy
+ *   API. The Go server gives each Space its own value ids, so the adapter serves ids
+ *   derived from the classification label + value text — see `valueKey` in
+ *   graphql/next/adapter.ts. The rule here is unchanged: the id this module sees is the
+ *   same in every Space.)
  *
  *   `ClassificationEntry.values` — "The snapshot vocabulary, in authored order. Never
  *   re-sorted." So authored order IS display order, and each Space holds its own

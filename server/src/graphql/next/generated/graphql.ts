@@ -117,7 +117,7 @@ export type NextUpdateClassificationMutationVariables = SchemaTypes.Exact<{
 }>;
 
 
-export type NextUpdateClassificationMutation = { updateClassification: { id: string, classifications?: Array<{ id: string, selected: Array<{ id: string }> }> | null } };
+export type NextUpdateClassificationMutation = { updateClassification: { id: string, classifications?: Array<{ id: string, label: string, selected: Array<{ id: string, value: string }> }> | null } };
 
 export type NextResolveIdQueryVariables = SchemaTypes.Exact<{
   url: SchemaTypes.Scalars['String']['input'];
@@ -774,8 +774,10 @@ export const NextUpdateClassificationDocument = gql`
     id
     classifications {
       id
+      label
       selected {
         id
+        value
       }
     }
   }
