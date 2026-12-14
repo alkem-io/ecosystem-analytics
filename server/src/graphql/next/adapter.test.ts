@@ -74,8 +74,9 @@ describe('the services SDK over the Go server API', () => {
     expect(s.about.classifications[0]).toMatchObject({
       displayLabel: 'NDS',
       cardinality: 'MULTI_SELECT',
-      values: [{ id: 'v1', label: 'A' }, { id: 'v2', label: 'B' }],
-      selectedValueIDs: ['v1'],
+      // Value ids are keys from the label + value text: the same in every Space.
+      values: [{ id: 'cv:nds/a', label: 'A' }, { id: 'cv:nds/b', label: 'B' }],
+      selectedValueIDs: ['cv:nds/a'],
     });
     expect(s.community.roleSet.memberUsers).toEqual([{ id: 'u1' }]);
     expect(s.community.roleSet.adminUsers).toEqual([{ id: 'u1' }]);
@@ -312,16 +313,20 @@ describe('the services SDK over the Go server API', () => {
 
   it('creates a Space from a blueprint and writes a classification selection', async () => {
     const NextCreateSpace = vi.fn((_v: { input: unknown }) => res({ createSpace: { node: { id: 'n', handle: 'nieuw', url: '/nieuw', status: 'ACTIVE', about: { displayName: 'Nieuw' } } } }));
-    const NextUpdateClassification = vi.fn(() => res({ updateClassification: { classifications: [{ id: 'c1', selected: [{ id: 'v2' }] }] } }));
-    const { sdk } = sdkWith({ NextCreateSpace, NextUpdateClassification });
+    const NextUpdateClassification = vi.fn(() => res({ updateClassification: { classifications: [{ id: 'c1', label: 'NDS', selected: [{ id: 'v2', value: 'B' }] }] } }));
+    const NextSpaceByUrl = vi.fn(() => res({ resolve: { state: 'OK', node: space() } }));
+    const { sdk } = sdkWith({ NextCreateSpace, NextUpdateClassification, NextSpaceByUrl });
     const created = (await sdk.createSpace({ spaceData: { accountID: 'acc', about: { profileData: { displayName: 'Nieuw', tags: ['2026'] } } } })).data.createSpace;
     expect(created).toMatchObject({ id: 'n', nameID: 'nieuw', about: { profile: { url: 'https://alkem.io/nieuw' } } });
     expect(NextCreateSpace.mock.calls[0][0].input).toMatchObject({
       account: 'acc',
       blueprint: { v: 1, root: 's', nodes: [{ key: 's', type: 'space', profile: { display_name: 'Nieuw' } }], labels: [{ owner: 's', value_text: '2026' }] },
     });
-    const sel = (await sdk.updateClassification({ entryId: 'c1', selectedValueIDs: ['v2'] })).data.updateClassificationEntrySelection;
+    // The write takes value keys and sends this entry's own Choice ids, known from a read.
+    await expect(sdk.updateClassification({ entryId: 'never-read', selectedValueIDs: ['cv:nds/b'] })).rejects.toThrow(/not known/);
+    await sdk.spaceByHandle({ nameId: 'atlas' });
+    const sel = (await sdk.updateClassification({ entryId: 'c1', selectedValueIDs: ['cv:nds/b'] })).data.updateClassificationEntrySelection;
     expect(NextUpdateClassification).toHaveBeenCalledWith({ id: 'c1', selected: ['v2'] });
-    expect(sel).toEqual({ id: 'c1', selectedValueIDs: ['v2'] });
+    expect(sel).toEqual({ id: 'c1', selectedValueIDs: ['cv:nds/b'] });
   });
 });
