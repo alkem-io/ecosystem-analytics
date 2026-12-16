@@ -30,6 +30,8 @@ import { loadGraph as defaultLoadGraph, type LoadGraphFn } from '../../services/
 import { useAppConfig } from '../../app/AppConfig.js';
 import { useSelectionContext } from '../hooks/SelectionContext.js';
 import { fetchOrchestratorChoice } from './orchestrator-candidates.js';
+import { isAdminPath, usePathname } from '../../admin/navigation.js';
+import { onDashboardDataStale } from './stale.js';
 import { DashboardLoader, type ExtraTransport } from './loader.js';
 import { DashboardStore, selectionLoadKey, type LoadRequester, type Selection } from './store.js';
 
@@ -123,6 +125,21 @@ export function DashboardDataProvider({
     seenNonce.current = refreshNonce;
     loader.refresh();
   }, [loader, refreshNonce]);
+
+  // Classifications changed in the admin area: reload on the way BACK, not per save — a
+  // manager edits several in a row, and a load racing the next save could cache old values.
+  const onAdmin = isAdminPath(usePathname());
+  useEffect(
+    () =>
+      onDashboardDataStale(() => {
+        loader.markStale();
+        if (!onAdmin) loader.reloadIfStale(); // saved after the manager had already left
+      }),
+    [loader, onAdmin],
+  );
+  useEffect(() => {
+    if (!onAdmin) loader.reloadIfStale();
+  }, [loader, onAdmin]);
 
   useEffect(() => () => loader.dispose(), [loader]);
 
