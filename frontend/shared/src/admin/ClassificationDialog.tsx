@@ -10,6 +10,7 @@ import type {
 import { cn } from '../lib/cn.js';
 import { adminApi } from './api.js';
 import { containTab } from '../lib/focus.js';
+import { markDashboardDataStale } from '../dashboard/data/stale.js';
 import { notifyAdminChange } from './changes.js';
 import { primarySmallButton, smallButton } from './Section.js';
 
@@ -257,11 +258,16 @@ export function ClassificationDialog({
         });
         setData(classifications);
         if (list.some((r) => r.outcome === 'SAVED')) {
+          markDashboardDataStale();
           notifyAdminChange();
           onSaved?.(classifications);
         }
       })
-      .catch(() => setSaveFailed(true))
+      .catch(() => {
+        // Some of it may have been written before the failure.
+        markDashboardDataStale();
+        setSaveFailed(true);
+      })
       .finally(() => setSaving(false));
   };
 

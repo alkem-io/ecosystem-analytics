@@ -35,6 +35,7 @@ import { AdminRequestError } from './space-search-service.js';
 export type RegistrationSdk = Pick<
   Sdk,
   | 'spaceHostAccount'
+  | 'viewerAccount'
   | 'organizationIdByHandle'
   | 'organizationAccount'
   | 'accountEntitlements'
@@ -86,11 +87,18 @@ interface Host {
   source: 'configured' | 'included-space';
 }
 
-/** The host account: the configured organisation's, else that of a Space already in the monitor. */
+/** The host account: the manager's own when so configured, the configured organisation's, else that of a Space already in the monitor. */
 async function resolveHost(
   sdk: RegistrationSdk,
 ): Promise<{ host: Host | null; problem: RegistrationPreflight['hostProblem'] }> {
-  const orgNameId = loadConfig().dashboards.vng.registration.hostOrganizationNameId;
+  const { hostOwnAccount, hostOrganizationNameId: orgNameId } = loadConfig().dashboards.vng.registration;
+  if (hostOwnAccount) {
+    const me = await soft(async () => (await sdk.viewerAccount()).data.me.user);
+    const account = me.value?.account as RawAccount | null | undefined;
+    // Never fall back to another account: the manager asked for their own.
+    if (!account) return { host: null, problem: me.failed && !me.refused ? 'NOT_FOUND' : 'NOT_READABLE' };
+    return { host: { account, source: 'configured' }, problem: null };
+  }
   if (orgNameId) {
     const id = await soft(async () => (await sdk.organizationIdByHandle({ nameId: orgNameId })).data.lookupByName.organization);
     if (!id.value) return { host: null, problem: id.refused ? 'NOT_READABLE' : 'NOT_FOUND' };

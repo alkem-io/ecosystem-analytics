@@ -119,6 +119,50 @@ describe('DashboardLoader (feature 025)', () => {
     expect(x.activity).toHaveBeenLastCalledWith(['a'], true);
   });
 
+  it('stale data is reloaded once, without bypassing the cache, and keeps its extras', async () => {
+    const g = fakeGraph();
+    const x = extras();
+    const loader = new DashboardLoader(new DashboardStore(), g.loadGraph, x);
+    const sel = selection(['a']);
+    const key = selectionLoadKey(sel);
+    loader.setSelection(sel, key);
+    loader.declare('activity', 'tab:initiatives');
+    g.calls[0].resolve(dataset('old'));
+    await tick();
+
+    loader.reloadIfStale(); // nothing changed → no load
+    expect(g.calls).toHaveLength(1);
+    loader.markStale();
+    loader.markStale(); // two saves in a row
+    expect(g.calls).toHaveLength(1);
+    loader.reloadIfStale();
+    expect(g.calls).toHaveLength(2);
+    expect(g.calls[1].request.forceRefresh).toBe(false);
+    expect(loader.store.getSnapshot().data?.dataset.spaces).toEqual(['old']); // still on screen
+    g.calls[1].resolve(dataset('new'));
+    await tick();
+    expect(loader.store.getSnapshot().data?.dataset.spaces).toEqual(['new']);
+    expect(x.activityCalls).toBe(1);
+    loader.reloadIfStale();
+    expect(g.calls).toHaveLength(2);
+  });
+
+  it('stale data is not resumed when the key is dropped and comes back unchanged', async () => {
+    const g = fakeGraph();
+    const loader = new DashboardLoader(new DashboardStore(), g.loadGraph, extras());
+    const sel = selection(['a']);
+    const key = selectionLoadKey(sel);
+    loader.setSelection(sel, key);
+    g.calls[0].resolve(dataset('old'));
+    await tick();
+    loader.markStale();
+    loader.setSelection(sel, ''); // the scope is being re-read
+    loader.reloadIfStale();
+    expect(g.calls).toHaveLength(1);
+    loader.setSelection(sel, key);
+    expect(g.calls).toHaveLength(2);
+  });
+
   it('a failed extra is isolated: data stays, the item is failed, retry re-requests it', async () => {
     const g = fakeGraph();
     const x = extras();
