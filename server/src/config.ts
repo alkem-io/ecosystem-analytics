@@ -114,6 +114,8 @@ export interface DashboardAppConfig {
   registration: {
     /** The organisation whose account hosts new initiatives. Empty = the account of the Included Spaces. */
     hostOrganizationNameId: string;
+    /** Host new initiatives on the signed-in manager's OWN account (testing). Wins over the organisation. */
+    hostOwnAccount: boolean;
     /** The innovation pack holding the classification templates. Empty = the host account's own packs. */
     classificationPackNameId: string;
     /** displayLabels a new initiative must carry. Empty = the designated `classifications` above. */
@@ -338,6 +340,7 @@ interface DashboardYamlBlock {
   classifications?: { nds?: unknown; vng2030?: unknown; phase?: unknown; trl?: unknown };
   registration?: {
     host_organization_nameid?: unknown;
+    host_own_account?: unknown;
     classification_pack_nameid?: unknown;
     classifications?: unknown;
   };
@@ -374,6 +377,7 @@ function parseDashboardConfig(raw?: DashboardYamlBlock): DashboardAppConfig {
     },
     registration: {
       hostOrganizationNameId: String(raw?.registration?.host_organization_nameid ?? '').trim(),
+      hostOwnAccount: String(raw?.registration?.host_own_account ?? '').trim().toLowerCase() === 'true',
       classificationPackNameId: String(raw?.registration?.classification_pack_nameid ?? '').trim(),
       classifications: String(raw?.registration?.classifications ?? '')
         .split(',')

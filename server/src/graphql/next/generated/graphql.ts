@@ -532,6 +532,16 @@ export type NextSpaceHostQuery = { resolve: { state: SchemaTypes.ResolveState, n
       | { id: string, entityType: string }
      | null } };
 
+export type NextViewerAccountQueryVariables = SchemaTypes.Exact<{ [key: string]: never; }>;
+
+
+export type NextViewerAccountQuery = { viewer: { id: string, actor?:
+      | { id: string, url?: string | null, about: { displayName?: string | null } }
+      | { id: string, url?: string | null, about?: { displayName?: string | null } | null }
+      | { id: string, url?: string | null, about: { displayName?: string | null } }
+      | { id: string, url?: string | null, account?: { id: string, entitlements?: Array<{ name: string, limit?: number | null, usage?: number | null }> | null, canCreate: Array<{ kind: string, allowed: boolean, reason?: SchemaTypes.CanCreateReason | null, byEntitlement: Array<{ name: string, allowed: boolean, reason?: SchemaTypes.CanCreateReason | null, remaining?: number | null }> }>, hosted: { packs: Array<{ id: string, url?: string | null, about: { displayName?: string | null } }> } } | null, about: { displayName?: string | null } }
+     | null } };
+
 export type NextActorAccountQueryVariables = SchemaTypes.Exact<{
   id: SchemaTypes.Scalars['UUID']['input'];
 }>;
@@ -1154,6 +1164,25 @@ export const NextSpaceHostDocument = gql`
   }
 }
     ${NextAccountFragmentDoc}`;
+export const NextViewerAccountDocument = gql`
+    query NextViewerAccount {
+  viewer {
+    id
+    actor {
+      id
+      url
+      about {
+        displayName
+      }
+      ... on User {
+        account {
+          ...NextAccount
+        }
+      }
+    }
+  }
+}
+    ${NextAccountFragmentDoc}`;
 export const NextActorAccountDocument = gql`
     query NextActorAccount($id: UUID!) {
   node(id: $id) {
@@ -1237,6 +1266,7 @@ const NextSearchSpacesDocumentString = print(NextSearchSpacesDocument);
 const NextGdSpaceDocumentString = print(NextGdSpaceDocument);
 const NextSpacePostsDocumentString = print(NextSpacePostsDocument);
 const NextSpaceHostDocumentString = print(NextSpaceHostDocument);
+const NextViewerAccountDocumentString = print(NextViewerAccountDocument);
 const NextActorAccountDocumentString = print(NextActorAccountDocument);
 const NextPackByIdDocumentString = print(NextPackByIdDocument);
 const NextClassificationTemplatesDocumentString = print(NextClassificationTemplatesDocument);
@@ -1308,6 +1338,9 @@ export function getSdk(client: GraphQLClient, withWrapper: SdkFunctionWrapper = 
     },
     NextSpaceHost(variables: SchemaTypes.NextSpaceHostQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.NextSpaceHostQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
         return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.NextSpaceHostQuery>(NextSpaceHostDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'NextSpaceHost', 'query', variables);
+    },
+    NextViewerAccount(variables?: SchemaTypes.NextViewerAccountQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.NextViewerAccountQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
+        return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.NextViewerAccountQuery>(NextViewerAccountDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'NextViewerAccount', 'query', variables);
     },
     NextActorAccount(variables: SchemaTypes.NextActorAccountQueryVariables, requestHeaders?: GraphQLClientRequestHeaders): Promise<{ data: SchemaTypes.NextActorAccountQuery; errors?: GraphQLError[]; extensions?: any; headers: Headers; status: number; }> {
         return withWrapper((wrappedRequestHeaders) => client.rawRequest<SchemaTypes.NextActorAccountQuery>(NextActorAccountDocumentString, variables, {...requestHeaders, ...wrappedRequestHeaders}), 'NextActorAccount', 'query', variables);

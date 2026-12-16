@@ -7,10 +7,11 @@ process.env.EXPLORER_ACCESS_GATE = 'none';
 process.env.VNG_ACCESS_GATE = 'kenniscentruminnovatie';
 process.env.VNG_ADMIN_GATE = 'beheer';
 process.env.GOVTECH_ACCESS_GATE = 'none';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 vi.mock('dotenv', () => ({ default: { config: () => ({}) } }));
 
 import { initDatabase } from '../cache/db.js';
+import { loadConfig } from '../config.js';
 import { initSettingsStore } from '../settings/db.js';
 import { seedIfEmpty } from '../settings/seed.js';
 import { getIncludedSpaces, getScope } from '../settings/store.js';
@@ -54,6 +55,7 @@ function fake(over: Partial<Record<keyof RegistrationSdk, unknown>> = {}, privil
     },
   };
   const sdk = {
+    viewerAccount: vi.fn(),
     spaceHostAccount: vi.fn(async () => ({ data: { lookupByName: { space: { id: 's', account } } } })),
     organizationIdByHandle: vi.fn(),
     organizationAccount: vi.fn(),
@@ -195,5 +197,34 @@ describe('registerInitiative', () => {
     const refused = fake({ createSpace: vi.fn(async () => { throw forbidden(); }) });
     await expect(registerInitiative(auth, actor, { displayName: 'Nieuw' }, refused)).rejects.toMatchObject({ status: 403 });
     expect(getIncludedSpaces()).toHaveLength(2);
+  });
+});
+
+describe('host on the manager\'s own account (VNG_REGISTRATION_HOST_OWN_ACCOUNT)', () => {
+  const registration = loadConfig().dashboards.vng.registration;
+  beforeEach(() => {
+    registration.hostOwnAccount = true;
+  });
+  afterEach(() => {
+    registration.hostOwnAccount = false;
+  });
+  const own = {
+    id: 'acc-me',
+    authorization: { myPrivileges: ['CREATE_SPACE'] },
+    host: { id: 'u1', profile: { displayName: 'Manager', url: null } },
+  };
+
+  it('creates the Space there and never reads the Included Spaces\' host', async () => {
+    const sdk = fake({ viewerAccount: vi.fn(async () => ({ data: { me: { user: { id: 'u1', account: own } } } })) });
+    expect((await registrationPreflight(auth, sdk)).host?.displayName).toBe('Manager');
+    await registerInitiative(auth, actor, { displayName: 'Nieuw initiatief' }, sdk);
+    expect(sdk.createSpace).toHaveBeenCalledWith({ spaceData: expect.objectContaining({ accountID: 'acc-me' }) });
+    expect(sdk.spaceHostAccount).not.toHaveBeenCalled();
+  });
+
+  it('refuses rather than falling back when the own account is not readable', async () => {
+    const sdk = fake({ viewerAccount: vi.fn(async () => ({ data: { me: { user: { id: 'u1', account: null } } } })) });
+    await expect(registerInitiative(auth, actor, { displayName: 'Nieuw initiatief' }, sdk)).rejects.toThrow('NO_HOST');
+    expect(sdk.createSpace).not.toHaveBeenCalled();
   });
 });
