@@ -97,6 +97,16 @@ function fitScale(items: { row: InitiativeRow | undefined }[], h: number): numbe
 
 const shortName = (n: string) => n.replace(/\s*\(.*\)/, '');
 
+/** Two letters that identify an initiative: of its first two words, or of its only word. */
+export function bubbleInitials(name: string): string {
+  const words = shortName(name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? name.trim()).slice(0, 2);
+  return letters.toUpperCase();
+}
+
+/** Up to this radius a name never fits: the bubble carries its initials instead. */
+const SMALL_R = 13;
+
 function Label({ name, r }: { name: string; r: number }) {
   const n = shortName(name).replace('Registratie Vakantie Verhuur', 'Vakantie Verhuur');
   const fs = Math.min(13, Math.max(9.5, r / 2.7));
@@ -106,18 +116,10 @@ function Label({ name, r }: { name: string; r: number }) {
     if (lines.length && `${lines[lines.length - 1]} ${w}`.length <= maxChars) lines[lines.length - 1] += ` ${w}`;
     else lines.push(w);
   }
-  if (lines.length > 3 || lines.some((l) => l.length > maxChars)) {
-    if (r < 13) return null;
-    const ini = n
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((w) => w[0])
-      .join('')
-      .toUpperCase();
+  if (r <= SMALL_R || lines.length > 3 || lines.some((l) => l.length > maxChars)) {
     return (
-      <text className="pointer-events-none fill-foreground font-semibold" textAnchor="middle" fontSize={Math.min(13, r * 0.62)} y={r * 0.22}>
-        {ini}
+      <text className="pointer-events-none fill-foreground font-semibold" textAnchor="middle" fontSize={Math.min(13, r * (r > SMALL_R ? 0.62 : 0.8))} y={r * (r > SMALL_R ? 0.22 : 0.28)}>
+        {bubbleInitials(n)}
       </text>
     );
   }
@@ -286,8 +288,8 @@ export function PhaseBubbles({
                     {b.row && (
                       <GemeenteDots row={b.row} r={r} color={color} cities={cities} leads={leads.get(b.row.id)} onOpenCity={onOpenCity} />
                     )}
-                    <g style={{ paintOrder: 'stroke', stroke: tint(color, 0.8), strokeWidth: 4, strokeLinejoin: 'round' }}>
-                      {r > 13 && <Label name={b.name} r={r} />}
+                    <g style={{ paintOrder: 'stroke', stroke: tint(color, 0.8), strokeWidth: r > SMALL_R ? 4 : 2, strokeLinejoin: 'round' }}>
+                      <Label name={b.name} r={r} />
                     </g>
                   </g>
                 );

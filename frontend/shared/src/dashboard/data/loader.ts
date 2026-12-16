@@ -49,6 +49,8 @@ export class DashboardLoader {
   private abort: AbortController | null = null;
   private declared = new Map<LoadItemKey, Declared>();
   private orgLoaded = new Set<string>();
+  /** The data held predates a change made in the admin area; cleared by the next completed load. */
+  private stale = false;
 
   constructor(
     readonly store: DashboardStore,
@@ -70,7 +72,7 @@ export class DashboardLoader {
     this.selection = selection;
     this.store.setSelection(selection);
     const live = this.abort !== null && !this.abort.signal.aborted;
-    const have = this.store.getSnapshot().data?.loadKey === loadKey;
+    const have = !this.stale && this.store.getSnapshot().data?.loadKey === loadKey;
     if (loadKey === this.loadKey && (live || have || !loadKey)) return;
     this.loadKey = loadKey;
     // Back at the key whose data is still on screen — the key was dropped for a moment
@@ -96,6 +98,20 @@ export class DashboardLoader {
   refresh(): void {
     this.orgLoaded.clear();
     this.runCore(true);
+  }
+
+  /** The data held is out of date. Nothing is loaded yet: see {@link reloadIfStale}. */
+  markStale(): void {
+    this.stale = true;
+  }
+
+  /**
+   * Reload the current key once if it was marked stale. NOT a force refresh: the server
+   * already dropped the cached rows the change touched, so only those are read again.
+   * Without a current key (the scope is being re-read) the next selection loads it.
+   */
+  reloadIfStale(): void {
+    if (this.stale && this.loadKey) this.runCore(false);
   }
 
   /** Re-run one failed item (FR-011). */
@@ -171,6 +187,7 @@ export class DashboardLoader {
     )
       .then((result) => {
         if (controller.signal.aborted) return;
+        this.stale = false;
         this.store.setData(loadKey, result);
         // Once per completed load: which GD initiatives came via subspaces / via posts.
         logGdSources(result.dataset);

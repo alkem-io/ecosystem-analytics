@@ -852,6 +852,11 @@ export function adapt(rawNext: NextSdk, options: AdapterOptions) {
       const node = spaceOf(data.resolve, `Space ${nameId}`, empty) as (Json & { id: string; host?: Host | null }) | null;
       return ok({ lookupByName: { space: node ? { id: node.id, account: legacyAccount(node.host) } : null } });
     },
+    async viewerAccount() {
+      const { data } = await next.NextViewerAccount();
+      const me = data.viewer.actor as unknown as Host | null;
+      return ok({ me: { user: me ? { id: me.id, account: legacyAccount(me) } : null } });
+    },
     async organizationAccount({ id }: { id: string }) {
       const { data } = await next.NextActorAccount({ id });
       const org = data.node?.entityType === 'organization' ? (data.node as unknown as Host) : null;

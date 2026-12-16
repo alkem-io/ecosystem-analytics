@@ -3498,6 +3498,16 @@ export type NextSpaceHostQuery = { resolve: { state: ResolveState, node?:
       | { id: string, entityType: string }
      | null } };
 
+export type NextViewerAccountQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type NextViewerAccountQuery = { viewer: { id: string, actor?:
+      | { id: string, url?: string | null, about: { displayName?: string | null } }
+      | { id: string, url?: string | null, about?: { displayName?: string | null } | null }
+      | { id: string, url?: string | null, about: { displayName?: string | null } }
+      | { id: string, url?: string | null, account?: { id: string, entitlements?: Array<{ name: string, limit?: number | null, usage?: number | null }> | null, canCreate: Array<{ kind: string, allowed: boolean, reason?: CanCreateReason | null, byEntitlement: Array<{ name: string, allowed: boolean, reason?: CanCreateReason | null, remaining?: number | null }> }>, hosted: { packs: Array<{ id: string, url?: string | null, about: { displayName?: string | null } }> } } | null, about: { displayName?: string | null } }
+     | null } };
+
 export type NextActorAccountQueryVariables = Exact<{
   id: Scalars['UUID']['input'];
 }>;
