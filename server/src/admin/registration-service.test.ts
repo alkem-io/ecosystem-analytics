@@ -3,6 +3,8 @@
  * Alkemio SDK and the real settings tables.
  */
 process.env.DB_PATH = ':memory:';
+// The packs of the host account, not the named default pack.
+process.env.VNG_REGISTRATION_CLASSIFICATION_PACK = '';
 process.env.EXPLORER_ACCESS_GATE = 'none';
 process.env.VNG_ACCESS_GATE = 'kenniscentruminnovatie';
 process.env.VNG_ADMIN_GATE = 'beheer';

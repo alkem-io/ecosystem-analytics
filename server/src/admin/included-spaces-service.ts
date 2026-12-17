@@ -1,5 +1,7 @@
 import type { AuthContext } from '../auth/middleware.js';
 import { loadConfig } from '../config.js';
+import { isAlkemioAuthError } from '../graphql/client.js';
+import { getLogger } from '../logging/logger.js';
 import { resolveDesignated } from '../transform/classifications.js';
 import type { DesignatedValues, IncludedSpaceView, IncludedSpacesView } from '../types/admin.js';
 import {
@@ -7,9 +9,12 @@ import {
   getState,
   lastChange,
   recordRename,
+  saveIncludedSpaces,
   setSpaceId,
+  type Actor,
   type IncludedSpaceRow,
 } from '../settings/store.js';
+import { AdminRequestError } from './space-search-service.js';
 import {
   adminSdkFor,
   lookupSpaceById,
@@ -60,7 +65,12 @@ export function designatedValues(entries: readonly AdminEntry[]): DesignatedValu
   });
 }
 
-const view = (row: IncludedSpaceRow, space: AdminSpace | null, found: boolean): IncludedSpaceView => ({
+const view = (
+  row: IncludedSpaceRow,
+  space: AdminSpace | null,
+  found: boolean,
+  lookupFailed = false,
+): IncludedSpaceView => ({
   nameId: space?.nameId ?? row.nameId,
   spaceId: space?.id ?? row.spaceId,
   position: row.position,
@@ -68,6 +78,7 @@ const view = (row: IncludedSpaceRow, space: AdminSpace | null, found: boolean): 
   url: space?.url ?? null,
   readable: !!space,
   found,
+  lookupFailed,
   visibility: space ? { contentPublic: space.isContentPublic, status: space.visibility } : null,
   classificationStatus: space ? classificationStatus(space.classifications) : null,
   classifications: space ? designatedValues(space.classifications) : null,
@@ -80,7 +91,8 @@ const view = (row: IncludedSpaceRow, space: AdminSpace | null, found: boolean): 
  * rename on Alkemio and is recorded, so the dashboard keeps loading it. A first sight of
  * a Space's UUID is remembered, and from then on decides: a nameID that now belongs to
  * another Space is looked up by UUID instead. A Space the manager cannot read reveals nothing but its
- * nameID; one Alkemio no longer has is `found: false`.
+ * nameID; one Alkemio no longer has is `found: false`; one whose lookup fails is
+ * `lookupFailed` and does not take the rest of the list with it — it must stay removable.
  */
 export async function resolveIncludedSpaceViews(
   auth: AuthContext,
@@ -88,7 +100,8 @@ export async function resolveIncludedSpaceViews(
   sdk?: AdminSdk,
 ): Promise<IncludedSpaceView[]> {
   const client = sdk ?? (await adminSdkFor(auth));
-  return mapLimit(rows, 5, async (row) => {
+  let firstError: unknown = null;
+  const resolve = async (row: IncludedSpaceRow): Promise<IncludedSpaceView> => {
     let result = await lookupSpaceByName(client, row.nameId);
     // A hit with another UUID is a DIFFERENT Space that took over a freed nameID.
     const taken = result.status === 'ok' && !!row.spaceId && result.space.id !== row.spaceId;
@@ -105,7 +118,44 @@ export async function resolveIncludedSpaceViews(
       return view(row, result.space, true);
     }
     return view(row, null, result.status === 'not-readable');
+  };
+  const views = await mapLimit(rows, 5, async (row) => {
+    try {
+      return await resolve(row);
+    } catch (err) {
+      if (isAlkemioAuthError(err)) throw err;
+      firstError ??= err;
+      getLogger().warn(`Included Space ${row.nameId} could not be looked up: ${(err as Error).message}`, {
+        context: 'Admin',
+      });
+      return view(row, null, true, true);
+    }
   });
+  // Not one answer: Alkemio is unreachable, which is the section's error and not a list.
+  if (views.length > 0 && views.every((v) => v.lookupFailed)) throw firstError;
+  return views;
+}
+
+/**
+ * `DELETE /api/vng/admin/included-spaces/:nameId` — take ONE Space out of the monitor.
+ * Asks Alkemio nothing, so it also works for a Space that was deleted there, and needs no
+ * base revision: "this one out" means the same whatever others changed meanwhile. A Space
+ * that is already out is fine. The UUID decides when given; the nameID may have moved on.
+ */
+export function removeIncludedSpace(nameId: string, spaceId: string | null, actor: Actor): { revision: number } {
+  for (let attempt = 1; ; attempt++) {
+    const { revision } = getState();
+    const rows = getIncludedSpaces();
+    const row = (spaceId && rows.find((r) => r.spaceId === spaceId)) || rows.find((r) => r.nameId === nameId);
+    if (!row) return { revision };
+    const rest = rows.filter((r) => r !== row);
+    if (rest.length === 0) throw new AdminRequestError(422, 'LAST_SPACE');
+    // Viewers would be left with an empty monitor that reads as "nothing chosen yet".
+    if (rest.every((r) => r.hidden)) throw new AdminRequestError(422, 'ALL_HIDDEN');
+    const saved = saveIncludedSpaces({ baseRevision: revision, nameIds: rest.map((r) => r.nameId), actor });
+    if (saved.ok) return { revision: saved.revision };
+    if (attempt === 3) throw new AdminRequestError(409, 'REVISION_CONFLICT');
+  }
 }
 
 const MAX_RESOLVE_ATTEMPTS = 3;

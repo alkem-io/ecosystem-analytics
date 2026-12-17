@@ -7,6 +7,8 @@ import type { InitiativeRow } from '../../utils/initiatives.js';
 import type { CityRow } from '../../utils/cities.js';
 import { Card, TipProvider } from './primitives.js';
 import { InitiativeMap } from '../InitiativeMap.js';
+import { leadsOf } from '../../utils/leads.js';
+import { LeadsList } from '../LeadsList.js';
 import { Switcher } from './Switcher.js';
 
 const SPACE_TYPES = new Set(['SPACE_L0', 'SPACE_L1', 'SPACE_L2']);
@@ -117,6 +119,8 @@ export function InitiativeA({
     return s;
   }, [dataset, node]);
 
+  const leadContacts = useMemo(() => leadsOf(dataset, node?.id), [dataset, node]);
+
   const row = node ? rowById.get(node.id) : undefined;
   const name = spaces.find((s) => s.nameId === selected)?.displayName ?? node?.displayName ?? '';
   const provinces = useMemo(() => {
@@ -196,6 +200,16 @@ export function InitiativeA({
               </a>
             )}
           </div>
+          {node && (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-border px-6 py-3 max-lg:px-4" data-testid="initiative-leads">
+              <span className="text-[12.5px] text-muted-foreground">{t('details.leads', { defaultValue: 'Trekkers' })}</span>
+              {leadContacts.length ? (
+                <LeadsList leads={leadContacts} />
+              ) : (
+                <span className="text-[13.5px] text-muted-foreground">{t('details.noLeads', { defaultValue: 'Geen trekkers bekend' })}</span>
+              )}
+            </div>
+          )}
           <div className="grid grid-cols-3 border-t border-border">
             <Fact label={t('details.factGemeenten', { defaultValue: 'Deelnemende gemeenten' })} value={String(gemeentes.length)} first />
             <Fact

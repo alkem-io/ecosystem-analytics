@@ -164,7 +164,9 @@
     "gemeentesTitle": "Participating municipalities",
     "count": "Count",
     "filterProvince": "Province",
-    "allProvinces": "All provinces"
+    "allProvinces": "All provinces",
+    "leads": "Leads",
+    "noLeads": "No leads known"
   },
   "toggles": {
     "showGemeentes": "Show gemeentes",

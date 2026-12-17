@@ -164,7 +164,9 @@
     "gemeentesTitle": "Deelnemende gemeenten",
     "count": "Aantal",
     "filterProvince": "Provincie",
-    "allProvinces": "Alle provincies"
+    "allProvinces": "Alle provincies",
+    "leads": "Trekkers",
+    "noLeads": "Geen trekkers bekend"
   },
   "toggles": {
     "showGemeentes": "Gemeentes tonen",

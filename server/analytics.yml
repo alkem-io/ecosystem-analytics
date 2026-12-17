@@ -134,7 +134,8 @@ vng:
     host_own_account: "${VNG_REGISTRATION_HOST_OWN_ACCOUNT}:false"
     # nameID of the INNOVATION PACK that holds the classification templates. Empty = the
     # packs of the host account. A template is matched to a classification by its name.
-    classification_pack_nameid: "${VNG_REGISTRATION_CLASSIFICATION_PACK}:"
+    # Also used when a manager adds classifications to an initiative that lacks them.
+    classification_pack_nameid: "${VNG_REGISTRATION_CLASSIFICATION_PACK}:vng-kci-classifications"
     # The classifications every new initiative gets, by displayLabel, comma-separated.
     # Empty = the four designated just above (NDS, VNG 2030, phase, TRL).
     classifications: "${VNG_REGISTRATION_CLASSIFICATIONS}:"

@@ -26,6 +26,8 @@ export interface IncludedSpaceView {
   readable: boolean;
   /** `false` when Alkemio has no Space by that nameID (or UUID). */
   found: boolean;
+  /** Alkemio gave no usable answer for this Space just now; nothing else is known of it. */
+  lookupFailed: boolean;
   /**
    * How visible the Space is on Alkemio: its content public or private, and its status
    * (`ACTIVE`, `ARCHIVED`, `DEMO`, `INACTIVE`). `null` when unreadable.
@@ -86,7 +88,7 @@ export type AuditEntry =
       spaceNameId: string;
       /** The classification's label, e.g. "NDS-prioriteit". */
       entryLabel: string;
-      /** Value labels before and after. */
+      /** Value labels before and after; both empty = the classification itself was added. */
       from: string[];
       to: string[];
     }
@@ -165,6 +167,31 @@ export interface ClassificationChangeResult {
   entryId: string;
   outcome: ClassificationOutcome;
   current: DesignatedClassificationView | null;
+}
+
+/** An initiative whose classifications can be given to one that lacks them. */
+export interface ClassificationSource {
+  nameId: string;
+  displayName: string;
+  /** The labels it would add, in the monitor's order. */
+  labels: string[];
+}
+
+/**
+ * `GET /api/vng/admin/initiatives/:nameId/classification-sources` — best first, so the
+ * first one is the suggestion.
+ */
+export interface ClassificationSourcesView {
+  missing: string[];
+  sources: ClassificationSource[];
+}
+
+export type AddClassificationOutcome = 'ADDED' | 'NO_TEMPLATE' | 'NOT_PERMITTED' | 'FAILED';
+
+/** `POST /api/vng/admin/initiatives/:nameId/classifications` body: `{ from: nameId }`. */
+export interface AddClassificationsResult {
+  results: Array<{ label: string; outcome: AddClassificationOutcome }>;
+  classifications: InitiativeClassificationsView;
 }
 
 export type GdInitiativeSource = 'subspace' | 'post';

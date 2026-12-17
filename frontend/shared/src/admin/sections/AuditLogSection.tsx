@@ -65,6 +65,18 @@ function describe(
         .join(' · '),
     };
   }
+  if (e.type === 'classification' && e.from.length === 0 && e.to.length === 0) {
+    return {
+      icon: Tags,
+      what: t('admin.audit.classificationAdded', {
+        defaultValue: '{{who}} added {{label}} to {{space}}',
+        who,
+        label: e.entryLabel,
+        space: name(e.spaceNameId),
+      }),
+      detail: '',
+    };
+  }
   if (e.type === 'classification') {
     const none = t('admin.audit.none', { defaultValue: '(none)' });
     return {

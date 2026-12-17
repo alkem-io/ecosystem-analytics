@@ -63,7 +63,7 @@ interface RawPack {
 }
 
 /** An Alkemio refusal is an answer here; a dead session is not. */
-async function soft<T>(run: () => Promise<T>): Promise<{ value?: T; refused: boolean; failed: boolean }> {
+export async function soft<T>(run: () => Promise<T>): Promise<{ value?: T; refused: boolean; failed: boolean }> {
   try {
     return { value: await run(), refused: false, failed: false };
   } catch (err) {
@@ -147,10 +147,14 @@ export function entitlementOf(
   };
 }
 
-/** Template id per expected classification, and the pack they came from. */
-async function resolveTemplates(
-  sdk: RegistrationSdk,
-  accountId: string,
+/**
+ * Template id per expected classification, and the pack they came from: the configured
+ * pack, else the packs of `accountId`.
+ */
+export async function resolveTemplates(
+  sdk: Pick<RegistrationSdk, 'packIdByHandle' | 'packById' | 'accountPacks'>,
+  accountId: string | null,
+  expected: string[] = expectedClassifications(),
 ): Promise<{ pack: RegistrationPreflight['pack']; templateOf: Map<string, string> }> {
   const packNameId = loadConfig().dashboards.vng.registration.classificationPackNameId;
   let packs: RawPack[] = [];
@@ -160,11 +164,10 @@ async function resolveTemplates(
       const pack = await soft(async () => (await sdk.packById({ id: id.value as string })).data.lookup.innovationPack);
       if (pack.value) packs = [pack.value as RawPack];
     }
-  } else {
+  } else if (accountId) {
     const own = await soft(async () => (await sdk.accountPacks({ accountId })).data.lookup.account?.innovationPacks);
     packs = (own.value ?? []) as RawPack[];
   }
-  const expected = expectedClassifications();
   const templateOf = new Map<string, string>();
   let best: RawPack | null = null;
   let bestHits = 0;
