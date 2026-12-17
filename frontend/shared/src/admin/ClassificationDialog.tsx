@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Check, ExternalLink, Loader2, Lock, X } from 'lucide-react';
 import type {
+  AddClassificationsResult,
   ClassificationChangeResult,
+  ClassificationSourcesView,
   DesignatedClassificationView,
   DesignatedValues,
   InitiativeClassificationsView,
 } from '@server/types/admin.js';
 import { cn } from '../lib/cn.js';
-import { adminApi } from './api.js';
+import { AdminApiError, adminApi } from './api.js';
 import { containTab } from '../lib/focus.js';
 import { markDashboardDataStale } from '../dashboard/data/stale.js';
 import { notifyAdminChange } from './changes.js';
@@ -163,6 +165,151 @@ function EntryRow({
   );
 }
 
+const addOutcomeText = (t: T, outcome: AddClassificationsResult['results'][number]['outcome']) =>
+  ({
+    ADDED: t('admin.classifications.add.added', { defaultValue: 'added' }),
+    NO_TEMPLATE: t('admin.classifications.add.noTemplate', { defaultValue: 'no template found on Alkemio' }),
+    NOT_PERMITTED: t('admin.classifications.add.refused', { defaultValue: 'Alkemio did not allow it' }),
+    FAILED: t('admin.classifications.add.failed', { defaultValue: 'could not be added — try again' }),
+  })[outcome];
+
+/**
+ * The classifications this Space lacks, and the way to get them: the same ones as another
+ * initiative, the best example already chosen. They arrive empty, to be filled in below.
+ */
+function AddMissing({
+  nameId,
+  missing,
+  disabled,
+  onBusy,
+  onAdded,
+}: {
+  nameId: string;
+  missing: string[];
+  disabled: boolean;
+  onBusy: (busy: boolean) => void;
+  onAdded: (result: AddClassificationsResult) => void;
+}) {
+  const { t } = useTranslation();
+  const [offer, setOffer] = useState<ClassificationSourcesView | null>(null);
+  const [from, setFrom] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [nonce, setNonce] = useState(0);
+  const key = missing.join('|');
+
+  useEffect(() => {
+    let cancelled = false;
+    setOffer(null);
+    setError(null);
+    adminApi
+      .classificationSources(nameId)
+      .then((v) => {
+        if (cancelled) return;
+        setOffer(v);
+        setFrom(v.sources[0]?.nameId ?? '');
+      })
+      .catch(
+        () =>
+          !cancelled &&
+          setError(t('admin.classifications.add.sourcesFailed', { defaultValue: 'The other initiatives could not be loaded.' })),
+      );
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nameId, key, nonce]);
+
+  const add = () => {
+    setBusy(true);
+    onBusy(true);
+    setError(null);
+    adminApi
+      .addClassifications(nameId, from)
+      .then(onAdded)
+      .catch((err: unknown) => {
+        // Some may have been added before the failure.
+        markDashboardDataStale();
+        setError(
+          err instanceof AdminApiError && err.status === 403
+            ? t('admin.classifications.add.noRight', {
+                defaultValue: 'You may not change this Space on Alkemio. Ask an admin of the Space to add the classifications.',
+              })
+            : t('admin.classifications.add.failedAll', { defaultValue: 'The classifications could not be added. Try again.' }),
+        );
+      })
+      .finally(() => {
+        setBusy(false);
+        onBusy(false);
+      });
+  };
+
+  const chosen = offer?.sources.find((s) => s.nameId === from);
+  return (
+    <div className="my-3 rounded-lg border border-dashed border-[#E3CFA4] bg-[#FFFCF5] p-3 text-sm" data-testid="classification-add">
+      <p className="font-medium text-foreground">
+        {t('admin.classifications.add.missing', { defaultValue: 'Not on this Space yet: {{labels}}', labels: missing.join(', ') })}
+      </p>
+      {!offer && !error && (
+        <p role="status" className="mt-2 inline-flex items-center gap-2 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+          {t('admin.loading', { defaultValue: 'Loading…' })}
+        </p>
+      )}
+      {offer && offer.sources.length === 0 && (
+        <p className="mt-1 text-muted-foreground">
+          {t('admin.classifications.add.noSource', { defaultValue: 'No other initiative in the monitor has these classifications.' })}
+        </p>
+      )}
+      {offer && offer.sources.length > 0 && (
+        <>
+          <div className="mt-2 flex flex-wrap items-end gap-2">
+            <label className="min-w-0 flex-1 basis-[220px] text-xs text-muted-foreground">
+              {t('admin.classifications.add.from', { defaultValue: 'Copy them from' })}
+              <select
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+                disabled={busy || disabled}
+                className="mt-1 block h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm text-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                {offer.sources.map((s, i) => (
+                  <option key={s.nameId} value={s.nameId}>
+                    {i === 0
+                      ? t('admin.classifications.add.suggested', { defaultValue: '{{name}} (suggested)', name: s.displayName })
+                      : s.displayName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className={cn(primarySmallButton, 'h-9')} disabled={!from || busy || disabled} onClick={add} data-testid="classification-add-button">
+              {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
+              {t('admin.classifications.add.button', { defaultValue: 'Add classifications' })}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            {chosen && chosen.labels.length < missing.length
+              ? `${t('admin.classifications.add.only', { defaultValue: 'This one only has: {{labels}}.', labels: chosen.labels.join(', ') })} `
+              : ''}
+            {t('admin.classifications.add.empty', {
+              defaultValue: 'They are added on Alkemio without chosen values; you fill those in here afterwards.',
+            })}
+          </p>
+        </>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-destructive">
+          {error}{' '}
+          {!offer && (
+            <button type="button" className={smallButton} onClick={() => setNonce((n) => n + 1)}>
+              {t('admin.retry', { defaultValue: 'Try again' })}
+            </button>
+          )}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /**
  * Edit one initiative's designated classifications ON ALKEMIO, as the manager — a modal
  * over the table it was opened from. Read-only (with the reason) when the manager may not
@@ -187,6 +334,7 @@ export function ClassificationDialog({
   const [results, setResults] = useState<Record<string, ClassificationChangeResult>>({});
   const [saving, setSaving] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [addResults, setAddResults] = useState<AddClassificationsResult['results']>([]);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -271,6 +419,16 @@ export function ClassificationDialog({
       .finally(() => setSaving(false));
   };
 
+  const added = ({ results: list, classifications }: AddClassificationsResult) => {
+    setAddResults(list);
+    setData(classifications);
+    if (!list.some((r) => r.outcome === 'ADDED')) return;
+    markDashboardDataStale();
+    notifyAdminChange();
+    onSaved?.(classifications);
+  };
+
+  const missing = (data?.classifications ?? []).filter((c) => !c.present).map((c) => c.label);
   const readOnly = !data?.canEdit;
   const title = data?.initiative.displayName ?? name;
 
@@ -341,8 +499,31 @@ export function ClassificationDialog({
                   data-testid="classification-readonly"
                 >
                   <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-                  <span>{reasonText(t, data.reason)}</span>
+                  <span>
+                    {reasonText(t, data.reason)}
+                    {data.reason === 'NO_UPDATE_RIGHT' && missing.length > 0 && (
+                      <>
+                        {' '}
+                        {t('admin.classifications.add.askAdmin', {
+                          defaultValue: 'It also lacks: {{labels}}. Ask an admin of the Space to add them.',
+                          labels: missing.join(', '),
+                        })}
+                      </>
+                    )}
+                  </span>
                 </p>
+              )}
+              {!readOnly && missing.length > 0 && (
+                <AddMissing nameId={nameId} missing={missing} disabled={saving} onBusy={setSaving} onAdded={added} />
+              )}
+              {addResults.length > 0 && (
+                <ul role="status" className="my-3 text-xs text-muted-foreground" data-testid="classification-add-results">
+                  {addResults.map((r) => (
+                    <li key={r.label} className={r.outcome === 'ADDED' ? 'text-success' : 'text-destructive'}>
+                      {r.label}: {addOutcomeText(t, r.outcome)}
+                    </li>
+                  ))}
+                </ul>
               )}
               {/* No edits while a save is under way: its answer would undo them. */}
               <fieldset disabled={saving} className="min-w-0">

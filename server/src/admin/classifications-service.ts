@@ -109,13 +109,13 @@ function designatedViews(space: AdminSpace | null): DesignatedClassificationView
   });
 }
 
-interface Resolved {
+export interface Resolved {
   ref: InitiativeRef;
   lookup: SpaceLookup | null;
 }
 
 /** Find the initiative: an Included Space (L0, by nameID), else a GD subspace (by UUID). */
-async function resolveInitiative(auth: AuthContext, nameId: string, sdk: AdminSdk): Promise<Resolved> {
+export async function resolveInitiative(auth: AuthContext, nameId: string, sdk: AdminSdk): Promise<Resolved> {
   if (getIncludedNameIds().includes(nameId)) {
     const lookup = await lookupSpaceByName(sdk, nameId);
     return { ref: { nameId, displayName: nameId, kind: 'included' }, lookup };
@@ -134,7 +134,7 @@ async function resolveInitiative(auth: AuthContext, nameId: string, sdk: AdminSd
   throw new AdminRequestError(404, 'NOT_READABLE');
 }
 
-function viewOf({ ref, lookup }: Resolved): InitiativeClassificationsView {
+export function viewOf({ ref, lookup }: Resolved): InitiativeClassificationsView {
   if (!lookup) {
     // LEGACY-GD-POSTS: a post has no classifications of its own (FR-026).
     return {
@@ -288,11 +288,15 @@ export async function applyClassificationChanges(
   } finally {
     if (written) {
       // FR-025: only the editor's own rows. Other viewers see the change within their TTL.
-      if (kind === 'gd-subspace') invalidateCache(auth.userId, [GD_CACHE_SPACE_ID]);
-      else invalidateCache(auth.userId, [nameId]);
-      invalidateDatasetMemo(auth.userId);
+      forgetCached(auth.userId, nameId, kind);
     }
   }
+}
+
+/** Drop the editor's own cached rows for an initiative whose classifications changed. */
+export function forgetCached(userId: string, nameId: string, kind: InitiativeRef['kind']): void {
+  invalidateCache(userId, [kind === 'gd-subspace' ? GD_CACHE_SPACE_ID : nameId]);
+  invalidateDatasetMemo(userId);
 }
 
 /** The state after the writes; if it cannot be re-read, what the writes left behind. */

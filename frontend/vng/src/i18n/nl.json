@@ -178,7 +178,9 @@
     "lead": "Trekker",
     "noClassifications": "Nog niet ingedeeld",
     "openOnAlkemio": "Open op Alkemio",
-    "participant": "Deelnemer"
+    "participant": "Deelnemer",
+    "leads": "Trekkers",
+    "noLeads": "Geen trekkers bekend"
   },
   "toggles": {
     "showGemeentes": "Gemeentes tonen",
@@ -692,7 +694,24 @@
       "empty": "— niet ingevuld —",
       "missingOnSpace": "Deze Space heeft deze classificatie niet.",
       "multi": "meer dan één mogelijk",
-      "savesOnAlkemio": "Wordt op Alkemio opgeslagen, onder jouw naam. Elk dashboard leest het daar."
+      "savesOnAlkemio": "Wordt op Alkemio opgeslagen, onder jouw naam. Elk dashboard leest het daar.",
+      "add": {
+        "added": "toegevoegd",
+        "noTemplate": "geen sjabloon gevonden op Alkemio",
+        "refused": "Alkemio stond dit niet toe",
+        "failed": "kon niet worden toegevoegd — probeer het opnieuw",
+        "sourcesFailed": "De andere initiatieven konden niet worden geladen.",
+        "noRight": "Je mag deze Space op Alkemio niet wijzigen. Vraag een beheerder van de Space om de classificaties toe te voegen.",
+        "failedAll": "De classificaties konden niet worden toegevoegd. Probeer het opnieuw.",
+        "missing": "Nog niet op deze Space: {{labels}}",
+        "noSource": "Geen ander initiatief in de monitor heeft deze classificaties.",
+        "from": "Overnemen van",
+        "suggested": "{{name}} (voorstel)",
+        "button": "Classificaties toevoegen",
+        "only": "Dit initiatief heeft alleen: {{labels}}.",
+        "empty": "Ze worden op Alkemio toegevoegd zonder gekozen waarden; die vul je daarna hier in.",
+        "askAdmin": "Ook ontbreekt: {{labels}}. Vraag een beheerder van de Space om ze toe te voegen."
+      }
     },
     "entry": "Instellingen van de monitor",
     "gd": {
@@ -809,7 +828,8 @@
       "none": "(geen)",
       "access": "{{who}} wijzigde wie toegang heeft",
       "hidden": "verborgen",
-      "shown": "weer getoond"
+      "shown": "weer getoond",
+      "classificationAdded": "{{who}} voegde {{label}} toe aan {{space}}"
     },
     "a": {
       "empty": "Nog leeg",
@@ -845,7 +865,10 @@
       "removeBody": "Het initiatief verdwijnt direct uit de monitor, voor iedereen. Op Alkemio blijft de Space gewoon bestaan, en je kunt hem later opnieuw toevoegen. Wil je hem alleen even niet tonen? Zet dan de schakelaar Zichtbaar uit.",
       "keepOneVisible": "Er moet minstens één initiatief zichtbaar blijven.",
       "showMore_one": "Toon {{count}} meer",
-      "showMore_other": "Toon {{count}} meer"
+      "showMore_other": "Toon {{count}} meer",
+      "missing": "Ontbreekt",
+      "lookupFailed": "Kon nu niet van Alkemio worden gelezen",
+      "removeGone": "Deze Space bestaat niet meer op Alkemio. Het initiatief verdwijnt ook uit de monitor, voor iedereen."
     },
     "register": {
       "title": "Initiatief registreren",

@@ -178,7 +178,9 @@
     "lead": "Lead",
     "noClassifications": "Not classified yet",
     "openOnAlkemio": "Open on Alkemio",
-    "participant": "Participant"
+    "participant": "Participant",
+    "leads": "Leads",
+    "noLeads": "No leads known"
   },
   "toggles": {
     "showGemeentes": "Show gemeentes",
@@ -692,7 +694,24 @@
       "empty": "— not filled in —",
       "missingOnSpace": "This Space does not have this classification.",
       "multi": "more than one possible",
-      "savesOnAlkemio": "Saved on Alkemio, as you. Every dashboard reads it from there."
+      "savesOnAlkemio": "Saved on Alkemio, as you. Every dashboard reads it from there.",
+      "add": {
+        "added": "added",
+        "noTemplate": "no template found on Alkemio",
+        "refused": "Alkemio did not allow it",
+        "failed": "could not be added — try again",
+        "sourcesFailed": "The other initiatives could not be loaded.",
+        "noRight": "You may not change this Space on Alkemio. Ask an admin of the Space to add the classifications.",
+        "failedAll": "The classifications could not be added. Try again.",
+        "missing": "Not on this Space yet: {{labels}}",
+        "noSource": "No other initiative in the monitor has these classifications.",
+        "from": "Copy them from",
+        "suggested": "{{name}} (suggested)",
+        "button": "Add classifications",
+        "only": "This one only has: {{labels}}.",
+        "empty": "They are added on Alkemio without chosen values; you fill those in here afterwards.",
+        "askAdmin": "It also lacks: {{labels}}. Ask an admin of the Space to add them."
+      }
     },
     "entry": "Monitor settings",
     "gd": {
@@ -809,7 +828,8 @@
       "none": "(none)",
       "access": "{{who}} changed who has access",
       "hidden": "hidden",
-      "shown": "shown again"
+      "shown": "shown again",
+      "classificationAdded": "{{who}} added {{label}} to {{space}}"
     },
     "a": {
       "empty": "Not set",
@@ -845,7 +865,10 @@
       "removeBody": "The initiative disappears from the monitor straight away, for everyone. The Space stays on Alkemio, and you can add it again later. Only want to hide it for now? Switch Zichtbaar off instead.",
       "keepOneVisible": "At least one initiative must stay visible.",
       "showMore_one": "Show {{count}} more",
-      "showMore_other": "Show {{count}} more"
+      "showMore_other": "Show {{count}} more",
+      "missing": "Missing",
+      "lookupFailed": "Could not be read from Alkemio just now",
+      "removeGone": "This Space no longer exists on Alkemio. The initiative also disappears from the monitor, for everyone."
     },
     "register": {
       "title": "Register an initiative",

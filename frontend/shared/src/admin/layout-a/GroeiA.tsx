@@ -66,10 +66,10 @@ function Switch({ on, busy, onChange, label }: { on: boolean; busy: boolean; onC
   );
 }
 
-/** One classification cell: its labels, or an amber "Nog leeg" when nothing is chosen. */
+/** One classification cell: its labels, or an amber "Nog leeg" (nothing chosen) or "Ontbreekt" (not on the Space). */
 function ValueChip({ value }: { value: DesignatedValues | undefined }) {
   const { t } = useTranslation();
-  if (!value || !value.present) return <span className="text-[13px] text-muted-foreground">—</span>;
+  if (!value) return <span className="text-[13px] text-muted-foreground">—</span>;
   const empty = value.values.length === 0;
   return (
     <span
@@ -79,8 +79,25 @@ function ValueChip({ value }: { value: DesignatedValues | undefined }) {
       )}
     >
       <span className="min-w-0 truncate" title={empty ? undefined : value.values.join(', ')}>
-        {empty ? t('admin.a.empty', { defaultValue: 'Nog leeg' }) : value.values.join(', ')}
+        {!value.present
+          ? t('admin.a.missing', { defaultValue: 'Ontbreekt' })
+          : empty
+            ? t('admin.a.empty', { defaultValue: 'Nog leeg' })
+            : value.values.join(', ')}
       </span>
+    </span>
+  );
+}
+
+/** Why a row has no details: gone from Alkemio, or not answered for just now. */
+function Problem({ space }: { space: IncludedSpaceView }) {
+  const { t } = useTranslation();
+  if (space.found && !space.lookupFailed) return null;
+  return (
+    <span className="block text-xs text-destructive">
+      {space.found
+        ? t('admin.a.lookupFailed', { defaultValue: 'Kon nu niet van Alkemio worden gelezen' })
+        : t('admin.included.notFound', { defaultValue: 'Not found on Alkemio' })}
     </span>
   );
 }
@@ -91,6 +108,8 @@ function saveErrorText(t: T, err: unknown, nameOf: (id: string) => string): stri
     return (err.body.problems as Array<{ nameId: string; problem: string }>)
       .map((x) => `${nameOf(x.nameId)}: ${problemText(t, x.problem)}`)
       .join(' · ');
+  if (err instanceof AdminApiError && err.body.error === 'LAST_SPACE')
+    return t('admin.a.notEmpty', { defaultValue: 'De monitor moet minstens één Space houden.' });
   if (err instanceof AdminApiError && err.body.error === 'ALL_HIDDEN')
     return t('admin.a.keepOneVisible', { defaultValue: 'Er moet minstens één initiatief zichtbaar blijven.' });
   if (err instanceof AdminApiError && err.status === 409)
@@ -356,11 +375,12 @@ function RemoveDialog({
     setSaving(true);
     setError(null);
     adminApi
-      .saveIncludedSpaces({
-        baseRevision: data.revision,
-        spaceNameIds: data.spaces.filter((s) => s.nameId !== space.nameId).map((s) => s.nameId),
+      .removeIncludedSpace(space.nameId, space.spaceId)
+      .then(({ revision }) => {
+        onSaved({ ...data, revision, spaces: data.spaces.filter((s) => s !== space) });
+        // Others changed the list since it was loaded: show theirs too.
+        if (revision !== data.revision + 1) onStale();
       })
-      .then(onSaved)
       .catch((err: unknown) => {
         setError(saveErrorText(t, err, () => name));
         if (err instanceof AdminApiError && err.status === 409) onStale();
@@ -399,6 +419,10 @@ function RemoveDialog({
       <p className="text-sm text-foreground">
         {last
           ? t('admin.a.notEmpty', { defaultValue: 'De monitor moet minstens één Space houden.' })
+          : !space.found
+            ? t('admin.a.removeGone', {
+                defaultValue: 'Deze Space bestaat niet meer op Alkemio. Het initiatief verdwijnt ook uit de monitor, voor iedereen.',
+              })
           : t('admin.a.removeBody', {
               defaultValue:
                 'Het initiatief verdwijnt direct uit de monitor, voor iedereen. Op Alkemio blijft de Space gewoon bestaan, en je kunt hem later opnieuw toevoegen. Wil je hem alleen even niet tonen? Zet dan de schakelaar Zichtbaar uit.',
@@ -468,7 +492,7 @@ export function GroeiA() {
         defaultValue: '{{shown}} van {{total}} zichtbaar, {{open}} met een lege indeling',
         shown: data.spaces.filter((s) => !s.hidden).length,
         total: data.spaces.length,
-        open: data.spaces.filter((s) => s.classifications?.some((c) => c.present && c.values.length === 0)).length,
+        open: data.spaces.filter((s) => s.classifications?.some((c) => c.values.length === 0)).length,
       })
     : undefined;
 
@@ -578,6 +602,7 @@ export function GroeiA() {
                   <Initials name={nameOf(s)} muted={s.hidden} />
                   <span className="min-w-0 flex-1">
                     <b className={cn('block font-semibold', s.hidden ? 'text-muted-foreground' : 'text-foreground')}>{nameOf(s)}</b>
+                    <Problem space={s} />
                     <span className="text-xs"><VisibilityCell space={s} /></span>
                   </span>
                   <Switch on={!s.hidden} busy={switching === s.nameId} onChange={() => toggle(s)} label={showLabel(s)} />
@@ -626,11 +651,7 @@ export function GroeiA() {
                         <Initials name={nameOf(s)} muted={s.hidden} />
                         <span className="min-w-0">
                           <b className={cn('font-semibold', s.hidden ? 'text-muted-foreground' : 'text-foreground')}>{nameOf(s)}</b>
-                          {!s.found && (
-                            <span className="block text-xs text-destructive">
-                              {t('admin.included.notFound', { defaultValue: 'Not found on Alkemio' })}
-                            </span>
-                          )}
+                          <Problem space={s} />
                         </span>
                       </span>
                     </td>
