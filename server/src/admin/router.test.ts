@@ -71,6 +71,8 @@ beforeEach(() => {
   alkemio.mutations = [];
   alkemio.mutationError = null;
   alkemio.beforeMutation = null;
+  alkemio.templates = ['Fase', 'NDS-prioriteit'];
+  alkemio.added = [];
   alkemio.add({
     id: 'id-signalen',
     nameID: 'signalen',
@@ -100,6 +102,9 @@ describe('who reaches the admin API (SC-004)', () => {
     ['GET', '/api/vng/admin/included-spaces'],
     ['GET', '/api/vng/admin/history'],
     ['PUT', '/api/vng/admin/included-spaces', { baseRevision: 1, spaceNameIds: ['signalen'] }],
+    ['DELETE', '/api/vng/admin/included-spaces/gdc'],
+    ['GET', '/api/vng/admin/initiatives/gdc/classification-sources'],
+    ['POST', '/api/vng/admin/initiatives/gdc/classifications', { from: 'signalen' }],
     ['GET', '/api/vng/admin/space-search?q=open'],
     ['GET', '/api/vng/admin/space-resolve?ref=openstad'],
     ['GET', '/api/vng/admin/initiatives'],
@@ -192,6 +197,7 @@ describe('Included Spaces — read (US3)', () => {
       url: null,
       readable: false,
       found: true,
+      lookupFailed: false,
       visibility: null,
       classificationStatus: null,
       classifications: null,
@@ -379,6 +385,99 @@ describe('Included Spaces — write (US4)', () => {
     const r = await put(cookie, { baseRevision: 1, spaceNameIds: ['signalen'] });
     expect(r.status).toBe(403);
     expect(getScope().revision).toBe(1);
+  });
+});
+
+describe('taking one Space out of the monitor', () => {
+  const remove = (cookie: string, path: string) =>
+    http.call('vng', `/api/vng/admin/included-spaces/${path}`, { method: 'DELETE', cookie });
+
+  it('removes a Space that was deleted on Alkemio, and is content when it is already out', async () => {
+    alkemio.spaces.delete('gdc');
+    const cookie = asManager();
+    expect((await remove(cookie, 'gdc')).json).toEqual({ revision: 2 });
+    expect(getScope().spaceNameIds).toEqual(['signalen']);
+    expect((await remove(cookie, 'gdc')).json).toEqual({ revision: 2 });
+  });
+
+  it('finds the row by UUID when the nameID shown is no longer the one stored', async () => {
+    setSpaceId('gdc', 'id-gdc');
+    expect((await remove(asManager(), 'gdc-deleted?spaceId=id-gdc')).status).toBe(200);
+    expect(getScope().spaceNameIds).toEqual(['signalen']);
+  });
+
+  it('keeps at least one Space, and one that viewers see', async () => {
+    const cookie = asManager();
+    saveIncludedSpaces({ baseRevision: 1, nameIds: ['signalen', 'gdc'], hiddenNameIds: ['gdc'], actor: { userId: 'u', displayName: 'U' } });
+    expect((await remove(cookie, 'signalen')).json).toEqual({ error: 'ALL_HIDDEN' });
+    expect((await remove(cookie, 'gdc')).status).toBe(200);
+    expect((await remove(cookie, 'signalen')).json).toEqual({ error: 'LAST_SPACE' });
+  });
+
+  it('still lists the others when one lookup fails, but reports Alkemio being down', async () => {
+    const cookie = asManager();
+    alkemio.spaces.get('gdc')!.lookupError = gqlError('INTERNAL', 'boom');
+    const one = await http.call('vng', '/api/vng/admin/included-spaces', { cookie });
+    expect(one.status).toBe(200);
+    const { spaces } = one.json as { spaces: Array<{ nameId: string; readable: boolean; found: boolean; lookupFailed: boolean }> };
+    expect(spaces.map((s) => [s.nameId, s.readable, s.found, s.lookupFailed])).toEqual([
+      ['signalen', true, true, false],
+      ['gdc', false, true, true],
+    ]);
+    alkemio.spaces.get('signalen')!.lookupError = gqlError('INTERNAL', 'boom');
+    expect((await http.call('vng', '/api/vng/admin/included-spaces', { cookie })).status).toBe(502);
+  });
+});
+
+describe('adding the classifications an initiative lacks', () => {
+  const path = '/api/vng/admin/initiatives/gdc/classifications';
+  const add = (cookie: string, from: string) => http.call('vng', path, { method: 'POST', cookie, body: { from } });
+
+  it('suggests the initiative that adds the most', async () => {
+    saveIncludedSpaces({ baseRevision: 1, nameIds: ['openstad', 'signalen', 'gdc', 'geheim'], actor: { userId: 'u', displayName: 'U' } });
+    alkemio.spaces.get('openstad')!.classifications = [entry('o-fase', 'Fase', 'SINGLE_SELECT', ['o-fase-1'])];
+    const r = await http.call('vng', '/api/vng/admin/initiatives/gdc/classification-sources', { cookie: asManager() });
+    const { sources } = r.json as { sources: unknown[] };
+    expect(sources).toEqual([
+      { nameId: 'signalen', displayName: 'Signalen', labels: ['NDS-prioriteit', 'Fase'] },
+      { nameId: 'openstad', displayName: 'OpenStad', labels: ['Fase'] },
+    ]);
+  });
+
+  it('adds them empty, says which had no template, and logs the addition', async () => {
+    alkemio.spaces.get('gdc')!.privileges = ['READ', 'UPDATE'];
+    alkemio.templates = ['Fase'];
+    const cookie = asManager();
+    const r = await add(cookie, 'signalen');
+    expect(r.status).toBe(200);
+    const body = r.json as { results: unknown; classifications: { classifications: Array<{ key: string; present: boolean; selectedValueIds: string[] }> } };
+    expect(body.results).toEqual([
+      { label: 'NDS-prioriteit', outcome: 'NO_TEMPLATE' },
+      { label: 'Fase', outcome: 'ADDED' },
+    ]);
+    expect(body.classifications.classifications.find((c) => c.key === 'phase')).toMatchObject({ present: true, selectedValueIds: [] });
+    expect(alkemio.added).toEqual(['id-gdc:Fase']);
+    const log = (await http.call('vng', '/api/vng/admin/history', { cookie })).json as { entries: unknown[] };
+    expect(log.entries[0]).toMatchObject({ type: 'classification', spaceNameId: 'gdc', entryLabel: 'Fase', from: [], to: [] });
+    // Again: nothing is added twice.
+    await add(cookie, 'signalen');
+    expect(alkemio.added).toEqual(['id-gdc:Fase']);
+  });
+
+  it('refuses without the right to change the Space, and reports a refusal by Alkemio itself', async () => {
+    const cookie = asManager();
+    const refused = await add(cookie, 'signalen');
+    expect([refused.status, refused.json]).toEqual([403, { error: 'NOT_PERMITTED' }]);
+    alkemio.spaces.get('gdc')!.privileges = ['READ', 'UPDATE'];
+    alkemio.mutationError = gqlError('FORBIDDEN_POLICY');
+    const r = await add(cookie, 'signalen');
+    expect((r.json as { results: Array<{ outcome: string }> }).results.map((x) => x.outcome)).toEqual(['NOT_PERMITTED', 'NOT_PERMITTED']);
+  });
+
+  it('only follows another initiative of the monitor', async () => {
+    alkemio.spaces.get('gdc')!.privileges = ['READ', 'UPDATE'];
+    const cookie = asManager();
+    for (const from of ['gdc', 'openstad']) expect((await add(cookie, from)).json).toEqual({ error: 'INVALID_SOURCE' });
   });
 });
 

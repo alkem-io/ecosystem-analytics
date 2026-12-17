@@ -17,7 +17,8 @@ import {
   type Actor,
 } from '../settings/store.js';
 import type { AdminAccessView, AuditLogView, IncludedSpacesView } from '../types/admin.js';
-import { includedSpacesView, resolveIncludedSpaceViews, vngDesignations } from './included-spaces-service.js';
+import { addClassificationsFrom, classificationSources } from './add-classifications-service.js';
+import { includedSpacesView, removeIncludedSpace } from './included-spaces-service.js';
 import {
   AdminRequestError,
   resolveSpaceRef,
@@ -218,6 +219,16 @@ adminRouter.put(
   }),
 );
 
+// The trash: one Space out, also when Alkemio no longer has it.
+adminRouter.delete(
+  '/included-spaces/:nameId',
+  freshManage,
+  handle('included-spaces', async (req, res) => {
+    const spaceId = typeof req.query.spaceId === 'string' && req.query.spaceId ? req.query.spaceId : null;
+    res.json(removeIncludedSpace(String(req.params.nameId), spaceId, await actorOf(req)));
+  }),
+);
+
 // "Register an initiative": may this manager create a Space on the host account right now?
 adminRouter.get(
   '/registration',
@@ -273,6 +284,24 @@ adminRouter.put(
     res.json(
       await applyClassificationChanges(req.auth!, await actorOf(req), String(req.params.nameId), changes),
     );
+  }),
+);
+
+// An initiative that lacks classifications gets those of another one.
+adminRouter.get(
+  '/initiatives/:nameId/classification-sources',
+  handle('classification-sources', async (req, res) => {
+    res.json(await classificationSources(req.auth!, String(req.params.nameId)));
+  }),
+);
+
+adminRouter.post(
+  '/initiatives/:nameId/classifications',
+  freshManage,
+  handle('classifications', async (req, res) => {
+    const from = (req.body ?? {}).from as unknown;
+    if (typeof from !== 'string' || !from.trim()) throw new AdminRequestError(422, 'INVALID_REQUEST');
+    res.json(await addClassificationsFrom(req.auth!, await actorOf(req), String(req.params.nameId), from.trim()));
   }),
 );
 

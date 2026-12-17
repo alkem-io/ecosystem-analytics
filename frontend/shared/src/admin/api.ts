@@ -1,7 +1,9 @@
 import type {
+  AddClassificationsResult,
   AdminAccessView,
   AuditLogView,
   ClassificationChangeResult,
+  ClassificationSourcesView,
   GdSourceSummaryView,
   IncludedSpaceProblem,
   IncludedSpacesView,
@@ -73,6 +75,12 @@ export const adminApi = {
     hiddenNameIds?: string[];
   }) =>
     put<IncludedSpacesView>('/included-spaces', body),
+  /** One Space out of the monitor — also one that no longer exists on Alkemio. */
+  removeIncludedSpace: (nameId: string, spaceId: string | null) =>
+    request<{ revision: number }>(
+      `${BASE}/included-spaces/${encodeURIComponent(nameId)}${spaceId ? `?spaceId=${encodeURIComponent(spaceId)}` : ''}`,
+      { method: 'DELETE' },
+    ),
   searchSpaces: (q: string) =>
     get<{ results: SpaceCandidate[] }>(`/space-search?q=${encodeURIComponent(q)}`),
   resolveSpace: (ref: string) =>
@@ -87,6 +95,14 @@ export const adminApi = {
       `/initiatives/${encodeURIComponent(nameId)}/classifications`,
       { changes },
     ),
+  /** Initiatives that have the classifications this one lacks, the suggestion first. */
+  classificationSources: (nameId: string) =>
+    get<ClassificationSourcesView>(`/initiatives/${encodeURIComponent(nameId)}/classification-sources`),
+  addClassifications: (nameId: string, from: string) =>
+    request<AddClassificationsResult>(`${BASE}/initiatives/${encodeURIComponent(nameId)}/classifications`, {
+      method: 'POST',
+      body: JSON.stringify({ from }),
+    }),
   gdSource: () => get<GdSourceSummaryView>('/gd-source'),
   /** "Register an initiative": the checks first, then the creation on Alkemio. */
   registration: () => get<RegistrationPreflight>('/registration'),

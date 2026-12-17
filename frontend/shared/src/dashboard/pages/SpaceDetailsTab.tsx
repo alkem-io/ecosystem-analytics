@@ -14,6 +14,8 @@ import type { GraphNode } from '@server/types/graph.js';
 import { useSelectionContext } from '../hooks/SelectionContext.js';
 import { useCityRows, useCoreLoadState, useGraphDataset, useInitiativeRows } from '../data/derive/index.js';
 import { InitiativeA } from '../components/layout-a/InitiativeA.js';
+import { leadsOf } from '../utils/leads.js';
+import { LeadsList } from '../components/LeadsList.js';
 import { InitiativeMap } from '../components/InitiativeMap.js';
 import { LoadingOverlay } from '../components/LoadingOverlay.js';
 
@@ -97,6 +99,8 @@ export function SpaceDetailsTab({ openSpaceId, openSpaceSeq }: SpaceDetailsTabPr
     if (!dataset || !selected) return null;
     return dataset.nodes.find((n) => SPACE_TYPES.has(n.type) && n.nameId === selected) ?? null;
   }, [dataset, selected]);
+
+  const leads = useMemo(() => leadsOf(dataset, initiativeNode?.id), [dataset, initiativeNode]);
 
   // Gemeente ORGANIZATION nodes connected (via ANY edge) to the initiative.
   const gemeentes = useMemo<GraphNode[]>(() => {
@@ -258,6 +262,13 @@ export function SpaceDetailsTab({ openSpaceId, openSpaceSeq }: SpaceDetailsTabPr
               </h2>
               {tagline && <p className="mt-2 max-w-3xl text-base text-muted-foreground">{tagline}</p>}
             </header>
+
+            {leads.length > 0 && (
+              <section className="space-y-2" data-testid="initiative-leads">
+                <h3 className="text-sm font-semibold text-foreground">{t('details.leads', { defaultValue: 'Trekkers' })}</h3>
+                <LeadsList leads={leads} />
+              </section>
+            )}
 
             {/* Curated classifications — named, editor-chosen facets, deliberately
                 distinct from the free-text keyword tags shown elsewhere. Renders
